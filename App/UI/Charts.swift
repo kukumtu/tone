@@ -326,6 +326,21 @@ struct RadarChartView: View {
                     let dot = CGRect(x: point.x - 3, y: point.y - 3, width: 6, height: 6)
                     context.fill(Path(ellipseIn: dot), with: .color(color))
                 }
+
+                for (index, label) in labels.enumerated() {
+                    let angle = -Double.pi / 2 + 2 * Double.pi * Double(index) / Double(count)
+                    let labelRadius = radius * 1.20
+                    let point = CGPoint(
+                        x: center.x + CGFloat(cos(angle)) * labelRadius,
+                        y: center.y + CGFloat(sin(angle)) * labelRadius
+                    )
+                    let resolved = context.resolve(
+                        Text(label)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    )
+                    context.draw(resolved, at: point, anchor: .center)
+                }
             }
         }
     }
