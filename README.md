@@ -14,6 +14,20 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 8. **Key Visualizations** — radar chart, 7/30-day sparklines, deviation bars and multi-day comparisons (Trends).
 9. **Recovery Analytics** — abnormal-day heatmap, flagged days and sleep-versus-recovery scatter (Trends).
 
+## Screenshots (mock data)
+
+![Tone overview](docs/screenshots/00-tone-overview.png)
+
+| Home | ANS Balance & Stress | Advanced Readiness |
+| --- | --- | --- |
+| ![Home](docs/screenshots/01-home.png) | ![ANS Balance & Stress](docs/screenshots/02-ans-balance-stress.png) | ![Advanced Readiness](docs/screenshots/03-advanced-readiness.png) |
+| **Sleep Architecture** | **Cardio & Fitness** | **Behavioral & Environmental** |
+| ![Sleep Architecture](docs/screenshots/04-sleep-architecture.png) | ![Cardio & Fitness](docs/screenshots/05-cardio-fitness.png) | ![Behavioral & Environmental](docs/screenshots/06-behavioral-environmental.png) |
+| **Training & Recovery** | **Key Visualizations** | **Recovery Analytics** |
+| ![Training & Recovery](docs/screenshots/07-training-recovery.png) | ![Key Visualizations](docs/screenshots/08-key-visualizations.png) | ![Recovery Analytics](docs/screenshots/09-recovery-analytics.png) |
+
+Individual screens are 1179×2556 iPhone-ratio mockups; the overview collage is 1400×3160. All values are illustrative mock data.
+
 ## Principles
 
 - **Personal baselines**: every comparison uses the trailing 30 days, excluding the current night.
