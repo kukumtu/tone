@@ -312,7 +312,8 @@ public final class HealthAPIClient: @unchecked Sendable {
         }
 
         let id = (point["name"] as? String) ?? "sleep-\(Int(start.timeIntervalSince1970))"
-        let isMain = (payload["isMainSleep"] as? Bool) ?? false
+        let metadata = (payload["metadata"] as? [String: Any]) ?? [:]
+        let isMain = (metadata["mainSleep"] as? Bool) ?? (payload["isMainSleep"] as? Bool) ?? false
 
         return SleepSession(
             id: id,
@@ -349,12 +350,14 @@ public final class HealthAPIClient: @unchecked Sendable {
               let end = JSONExtract.date(from: interval["endTime"]) ?? JSONExtract.firstDate(in: payload, keys: ["endTime"]) else {
             return nil
         }
-        let name = (payload["activityName"] as? String)
+        let name = (payload["displayName"] as? String)
+            ?? (payload["activityName"] as? String)
+            ?? (payload["exerciseType"] as? String)
             ?? (payload["activityType"] as? String)
             ?? (payload["name"] as? String)
             ?? "Workout"
-        let avgHR = JSONExtract.firstDouble(in: payload, keys: ["averageHeartRate", "avgHeartRate", "averageHeartRateBpm"])
-        let calories = JSONExtract.firstDouble(in: payload, keys: ["calories", "caloriesBurned", "activeCalories"])
+        let avgHR = JSONExtract.firstDouble(in: payload, keys: ["averageHeartRateBeatsPerMinute", "averageHeartRate", "avgHeartRate", "averageHeartRateBpm"])
+        let calories = JSONExtract.firstDouble(in: payload, keys: ["caloriesKcal", "calories", "caloriesBurned", "activeCalories"])
         let id = (point["name"] as? String) ?? "\(start.timeIntervalSince1970)-\(name)"
         return Workout(id: id, name: name, start: start, end: end, averageHR: avgHR, calories: calories)
     }

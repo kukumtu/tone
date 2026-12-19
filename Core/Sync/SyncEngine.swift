@@ -145,7 +145,7 @@ public final class SyncEngine: @unchecked Sendable {
             let result = try await client.fetchSamplesDetailed(
                 type: "heart-rate-variability",
                 payloadKey: "heartRateVariability",
-                valueKeys: ["rmssd", "rmssdMilliseconds", "milliseconds", "dailyRmssd", "value"],
+                valueKeys: ["rootMeanSquareOfSuccessiveDifferencesMilliseconds", "rmssd", "rmssdMilliseconds", "milliseconds", "dailyRmssd", "value"],
                 start: windowStart.addingTimeInterval(-12 * 3600),
                 end: windowEnd
             )
@@ -164,7 +164,7 @@ public final class SyncEngine: @unchecked Sendable {
                     let daily = try await client.fetchDailyValues(
                         type: "daily-heart-rate-variability",
                         payloadKey: "dailyHeartRateVariability",
-                        valueKeys: ["rmssdMilliseconds", "rmssd", "milliseconds", "value"],
+                        valueKeys: ["averageHeartRateVariabilityMilliseconds", "rootMeanSquareOfSuccessiveDifferencesMilliseconds", "rmssdMilliseconds", "rmssd", "milliseconds", "value"],
                         start: windowStart,
                         end: windowEnd
                     )
