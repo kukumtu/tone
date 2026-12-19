@@ -240,16 +240,6 @@ struct SettingsView: View {
     }
 }
 
-private extension BiologicalSex {
-    var label: String {
-        switch self {
-        case .male: return "Male"
-        case .female: return "Female"
-        case .unspecified: return "Not specified"
-        }
-    }
-}
-
 struct SyncLogView: View {
     @Environment(AppModel.self) private var model
 

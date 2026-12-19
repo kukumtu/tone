@@ -187,8 +187,7 @@ struct ReadinessTrendChart: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            GeometryReader { geo in
-                let size = geo.size
+            GeometryReader { _ in
                 Canvas { context, canvasSize in
                     guard !points.isEmpty else { return }
                     let count = points.count

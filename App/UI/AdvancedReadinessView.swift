@@ -57,7 +57,7 @@ struct AdvancedReadinessView: View {
 
     private func sympatheticCard(_ a: DayAnalysis) -> some View {
         let load = a.sympatheticLoad
-        let color = load.map { Theme.zoneColor($0) } ?? Theme.textSecondary
+        let color = load.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
         return SectionCard("Sympathetic Load Index", subtitle: "Inverts RHR and respiration deviations, adds HRV suppression, temperature and elevated-HR minutes outside sleep and workouts.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let load {

@@ -91,7 +91,7 @@ public enum DemoData {
                 hrvDelta -= 5; respDelta += 1.4; spo2Delta -= 1.5
             }
 
-            let slowWave = sin(dayIndex / 14 * .pi) * 3.5
+            let slowWave = sin(Double(dayIndex) / 14.0 * Double.pi) * 3.5
             let hrv = Stats.clamp(
                 62 + slowWave + Double.random(in: -6...6, using: &rng)
                     - previousIntensity * 11 + hrvDelta,
