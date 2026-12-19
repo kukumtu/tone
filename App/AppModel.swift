@@ -158,7 +158,7 @@ final class AppModel {
         return config
     }
 
-    var hasData: Bool { !store.days.isEmpty }
+    private(set) var hasData = false
 
     var availableKeys: [String] { store.sortedKeys }
 
@@ -234,6 +234,7 @@ final class AppModel {
     // MARK: - Recompute
 
     func recomputeAll() {
+        hasData = !store.days.isEmpty
         let currentToday = DayKey.today()
         if currentToday != todayKey {
             let wasViewingToday = selectedDayKey == todayKey
