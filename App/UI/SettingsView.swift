@@ -13,6 +13,7 @@ struct SettingsView: View {
                 Theme.bg.ignoresSafeArea()
                 Form {
                     headerSection
+                    guideSection
                     connectionSection
                     syncSection(model: $model)
                     notificationsSection
@@ -59,6 +60,36 @@ struct SettingsView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+        }
+    }
+
+    private var guideSection: some View {
+        Section {
+            NavigationLink {
+                MetricsGuideView()
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Theme.teal.opacity(0.15))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "book.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Theme.teal)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("What each value means")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Guide to every score, metric and threshold")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        } header: {
+            sectionTitle("Help")
         }
     }
 
