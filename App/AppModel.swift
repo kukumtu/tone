@@ -341,6 +341,7 @@ final class AppModel {
             lastError = AuthError.notConnected.errorDescription
             return
         }
+        lastError = nil
         syncing = true
         syncMessage = "Starting…"
         syncFraction = 0
