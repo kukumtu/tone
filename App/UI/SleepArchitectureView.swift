@@ -1,0 +1,248 @@
+import SwiftUI
+
+struct SleepArchitectureView: View {
+    @Environment(AppModel.self) private var model
+
+    private var key: String { model.selectedDayKey }
+    private var analysis: DayAnalysis? { model.selectedAnalysis }
+    private var record: DayRecord? { model.record(for: key) }
+    private var sleep: SleepAnalysis? { model.sleep(for: key) }
+
+    private var recentNightKeys: [String] {
+        Array(DayKey.keys(from: DayKey.addDays(key, -6), to: key).reversed())
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                SelectedDayBar()
+                if let a = analysis {
+                    sleepHero(a)
+                    regularityCard(a)
+                    gapCard(a)
+                    stageHRCard(a)
+                    stageDistributionCard()
+                } else {
+                    SectionCard("Sleep Architecture", accent: Theme.purple) {
+                        EmptyDataHint(text: "No sleep data for this day.")
+                    }
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.top, 8)
+            .padding(.bottom, 26)
+        }
+        .toneScreen()
+        .navigationTitle("Sleep Architecture")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func sleepHero(_ a: DayAnalysis) -> some View {
+        let perf = a.sleepPerformance
+        let color = perf.map { Theme.zoneColor(score: Int($0.rounded())) } ?? Theme.textSecondary
+        return HeroCard(accent: Theme.purple) {
+            VStack(spacing: 14) {
+                HStack {
+                    Text("SLEEP PERFORMANCE")
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.7)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    if let eff = a.sleepEfficiency {
+                        PillBadge(text: String(format: "%.0f%% efficiency", eff), color: Theme.purple)
+                    }
+                }
+                HStack(spacing: 16) {
+                    ScoreRing(score: perf.map { Int($0.rounded()) }, color: color, size: 140, caption: "SLEEP PERF")
+                    VStack(alignment: .leading, spacing: 8) {
+                        InfoRow(label: "Time asleep", value: sleep.map { "\(Fmt.hm($0.sleptMinutes)) h" } ?? "–", color: Theme.textPrimary)
+                        InfoRow(label: "Sleep need", value: sleep.map { "\(Fmt.hm($0.needMinutes)) h" } ?? "–", color: Theme.textSecondary)
+                        InfoRow(label: "Consistency", value: sleep?.consistency.map { "\(Int($0.rounded()))" } ?? "–", color: Theme.purple)
+                        InfoRow(label: "Restorative", value: sleep.map { "\(Int($0.restorativeMinutes.rounded())) min" } ?? "–", color: Theme.teal)
+                    }
+                }
+                if let main = record?.mainSleep, !main.stages.isEmpty {
+                    StageDistributionBar(stageMinutes: main.stageMinutes)
+                }
+            }
+        }
+    }
+
+    private func regularityCard(_ a: DayAnalysis) -> some View {
+        let sri = a.sleepRegularity
+        let color = sri.map { Theme.zoneColor(score: Int($0.rounded())) } ?? Theme.textSecondary
+        return SectionCard("Sleep Regularity Index", subtitle: "Consistency of sleep and wake times across the last 14 nights, derived from sleep stages.", accent: color) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let sri {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: sri / 100, color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text("\(Int(sri.rounded()))")
+                                    .font(Theme.display(26, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("SRI")
+                                    .font(Theme.label(8, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 96, height: 96)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(sri >= 80 ? "Very regular sleep-wake rhythm" : (sri >= 60 ? "Moderately regular rhythm" : "Irregular sleep-wake timing"))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("Custom-derived index: 100 = highly consistent bed and wake times, 0 = widely varying. Regular timing supports circadian alignment and autonomic recovery.")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                } else {
+                    EmptyDataHint(text: "Needs at least 3 nights with sleep timing data.")
+                }
+
+                VStack(spacing: 7) {
+                    ForEach(recentNightKeys, id: \.self) { dayKey in
+                        if let s = model.sleep(for: dayKey), let bed = s.bedTime, let wake = s.wakeTime {
+                            HStack {
+                                Text(Fmt.dayShort(dayKey))
+                                    .font(Theme.label(9, .bold))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .frame(width: 56, alignment: .leading)
+                                Text(Fmt.clock(bed))
+                                    .font(Theme.display(13, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(Theme.textTertiary)
+                                Text(Fmt.clock(wake))
+                                    .font(Theme.display(13, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Text(Fmt.hm(s.sleptMinutes))
+                                    .font(Theme.display(12, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    private func gapCard(_ a: DayAnalysis) -> some View {
+        let gap = a.sleepRecoveryGap
+        let stressedSleep = (a.sleepPerformance ?? 0) >= 80 && (a.physiologicalRecovery ?? 100) <= 60
+        let color: Color = stressedSleep ? Theme.orange : ((gap ?? 0) >= -10 ? Theme.green : Theme.yellow)
+        return SectionCard("Sleep Performance vs Physiological Recovery", subtitle: "Compares how well you slept with how recovered your physiology looks — highlighting \u{201C}sleep great, body stressed\u{201D} days.", accent: color) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let sleepPerf = a.sleepPerformance, let physio = a.physiologicalRecovery {
+                    HStack(spacing: 10) {
+                        StatTile(label: "Sleep performance", value: "\(Int(sleepPerf.rounded()))", sub: "%", color: Theme.purple)
+                        StatTile(label: "Physiological recovery", value: "\(physio)", sub: "/100", color: Theme.zoneColor(score: physio))
+                        StatTile(
+                            label: "Gap",
+                            value: String(format: "%+.0f", sleepPerf - Double(physio)),
+                            sub: "sleep − physio",
+                            color: color
+                        )
+                    }
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Sleep performance")
+                            .font(Theme.label(9, .bold))
+                            .foregroundStyle(Theme.textSecondary)
+                        MiniProgressBar(value: sleepPerf, color: Theme.purple, height: 8)
+                        Text("Physiological recovery (HRV, RHR, respiration, temp)")
+                            .font(Theme.label(9, .bold))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.top, 4)
+                        MiniProgressBar(value: Double(physio), color: Theme.zoneColor(score: physio), height: 8)
+                    }
+                    Text(stressedSleep
+                         ? "Sleep great, body stressed: duration and sleep score look strong, but physiological recovery is suppressed. Consider stress load, alcohol, late meals or early illness."
+                         : (sleepPerf - Double(physio) >= 10
+                            ? "Sleep is outperforming physiological recovery by \(Int((sleepPerf - Double(physio)).rounded())) points."
+                            : "Sleep performance and physiological recovery are broadly aligned."))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    EmptyDataHint(text: "Needs both sleep performance and physiological recovery data.")
+                }
+            }
+        }
+    }
+
+    private func stageHRCard(_ a: DayAnalysis) -> some View {
+        let stage = a.stageHR
+        let color = a.remHRElevated ? Theme.orange : Theme.teal
+        return SectionCard("Sleep-Stage-Specific Heart Rate", subtitle: "Mean overnight heart rate during each sleep stage. Elevated REM heart rate can indicate stress.", accent: color) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let stage {
+                    HStack(spacing: 8) {
+                        stageTile("Deep", stage.deep, color: Theme.purple)
+                        stageTile("REM", stage.rem, color: Theme.orange)
+                        stageTile("Light", stage.light, color: Theme.accent)
+                        stageTile("Awake", stage.awake, color: Theme.red)
+                    }
+                    if a.remHRElevated {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Theme.orange)
+                            Text("REM heart rate elevated" + (a.remHRZ.map { String(format: " (%+.1fσ vs baseline)", $0) } ?? ""))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                        Text("Higher REM heart rate relative to your usual REM nights or a large REM-to-deep gap can reflect sympathetic load overnight.")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    } else {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(Theme.green)
+                            Text("REM heart rate within usual range")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                } else {
+                    EmptyDataHint(text: "Needs sleep stages and overnight heart-rate samples. Sync intraday HR for this day.")
+                }
+            }
+        }
+    }
+
+    private func stageTile(_ label: String, _ value: Double?, color: Color) -> some View {
+        StatTile(
+            label: label,
+            value: value.map { "\(Int($0.rounded()))" } ?? "–",
+            sub: "bpm",
+            color: value == nil ? Theme.textTertiary : color
+        )
+    }
+
+    private func stageDistributionCard() -> some View {
+        SectionCard("Stage Distribution", accent: Theme.purple) {
+            if let main = record?.mainSleep, !main.stages.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    StageDistributionBar(stageMinutes: main.stageMinutes)
+                    ForEach([SleepStage.deep, .rem, .light, .awake], id: \.self) { stage in
+                        let minutes = main.minutes(in: stage)
+                        if minutes > 0.5 {
+                            InfoRow(
+                                label: Theme.stageName(stage),
+                                value: "\(Fmt.hm(minutes)) h",
+                                color: Theme.stageColor(stage),
+                                detail: String(format: "%.0f%% of sleep", minutes / max(main.minutesAsleep, 1) * 100)
+                            )
+                        }
+                    }
+                }
+            } else {
+                EmptyDataHint(text: "No detailed stage spans for this day.")
+            }
+        }
+    }
+}

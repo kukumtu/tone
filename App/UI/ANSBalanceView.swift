@@ -1,0 +1,265 @@
+import SwiftUI
+
+struct ANSBalanceView: View {
+    @Environment(AppModel.self) private var model
+
+    private var analysis: DayAnalysis? { model.selectedAnalysis }
+    private var record: DayRecord? { model.record(for: model.selectedDayKey) }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                SelectedDayBar()
+
+                if let a = analysis {
+                    ratioCard(a)
+                    rsaCard(a)
+                    recoveryCard(a)
+                    strainCard(a)
+                    illnessCard(a)
+                    sleepCouplingCard(a)
+                    if !a.anomalyFlags.isEmpty { alertsCard(a) }
+                } else {
+                    SectionCard("ANS Balance", accent: Theme.teal) {
+                        EmptyDataHint(text: "No ANS data for this day.")
+                    }
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.top, 8)
+            .padding(.bottom, 26)
+        }
+        .toneScreen()
+        .navigationTitle("ANS Balance & Stress")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: HRV / RHR ratio
+
+    private func ratioCard(_ a: DayAnalysis) -> some View {
+        let color = Theme.zoneColor(a.hrvRhrRatioZone)
+        return SectionCard("HRV-to-RHR Ratio", subtitle: "HRV ÷ resting HR. Shows whether a high heart rate is paired with high parasympathetic tone or sympathetic stress.", accent: color) {
+            if let ratio = a.hrvRhrRatio {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(String(format: "%.2f", ratio))
+                            .font(Theme.display(42, .black))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("ms / bpm")
+                            .font(Theme.label(11, .bold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        PillBadge(text: a.hrvRhrRatioZone.label, color: color)
+                    }
+                    if let baseline = a.hrvRhrRatioBaseline, baseline > 0 {
+                        let deltaPct = (ratio - baseline) / baseline * 100
+                        InfoRow(
+                            label: "Personal baseline",
+                            value: String(format: "%.2f", baseline),
+                            color: Theme.textSecondary
+                        )
+                        InfoRow(
+                            label: "Deviation vs baseline",
+                            value: String(format: "%+.1f%%", deltaPct),
+                            color: color
+                        )
+                    } else {
+                        Text("Baseline calibrating — a few more nights needed for a personal comparison.")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text("Custom-derived indicator: higher ratio means more HRV per beat of resting heart rate.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+            } else {
+                EmptyDataHint(text: "Needs both HRV and resting HR for this day.")
+            }
+        }
+    }
+
+    // MARK: RSA proxy
+
+    private func rsaCard(_ a: DayAnalysis) -> some View {
+        let color = Theme.zoneColor(a.rsaZone)
+        return SectionCard("Respiratory Sinus Arrhythmia Proxy", subtitle: "Combines breathing rate and HRV to estimate vagal tone. Custom-derived, not a clinical RSA measurement.", accent: color) {
+            if let index = a.rsaIndex, let raw = a.rsaProxy {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: Double(index) / 100, color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text("\(index)")
+                                    .font(Theme.display(26, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("INDEX")
+                                    .font(Theme.label(8, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 96, height: 96)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            InfoRow(label: "HRV ÷ breathing rate", value: String(format: "%.2f", raw), color: Theme.textPrimary)
+                            InfoRow(label: "HRV", value: record?.hrvRmssd.map { "\(Int($0.rounded())) ms" } ?? "–", color: Theme.teal)
+                            InfoRow(label: "Respiration", value: record?.respiratoryRate.map { String(format: "%.1f /min", $0) } ?? "–", color: Theme.accent)
+                            PillBadge(text: a.rsaZone.label + " vagal tone proxy", color: color)
+                        }
+                    }
+                }
+            } else {
+                EmptyDataHint(text: "Needs HRV and respiratory rate for this day.")
+            }
+        }
+    }
+
+    // MARK: Overnight HR recovery
+
+    private func recoveryCard(_ a: DayAnalysis) -> some View {
+        let dropSeries = chartPoints(model.analysisTrend(30) { $0.hrRecoveryDrop })
+        return SectionCard("Overnight HR Recovery", subtitle: "How quickly heart rate drops after sleep onset and where it sits before waking.", accent: Theme.accent) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let drop = a.hrRecoveryDrop {
+                    HStack(spacing: 8) {
+                        StatTile(
+                            label: "Onset drop",
+                            value: String(format: "%.1f", drop),
+                            sub: "bpm pre-sleep → early sleep",
+                            color: Theme.teal
+                        )
+                        StatTile(
+                            label: "Pre-wake HR",
+                            value: a.preWakeHR.map { "\(Int($0.rounded()))" } ?? "–",
+                            sub: "bpm last hour",
+                            color: Theme.accent
+                        )
+                        StatTile(
+                            label: "Slope",
+                            value: a.overnightHRSlope.map { String(format: "%+.1f", $0) } ?? "–",
+                            sub: "bpm/hour first 90m",
+                            color: a.overnightHRSlope.map { $0 < 0 ? Theme.green : Theme.yellow } ?? Theme.textSecondary
+                        )
+                    }
+                    if let base = a.hrRecoveryDropBaseline {
+                        InfoRow(
+                            label: "30-day average drop",
+                            value: String(format: "%.1f bpm", base),
+                            color: Theme.textSecondary,
+                            detail: drop >= base ? "At or above your usual overnight recovery" : "Below your usual overnight recovery"
+                        )
+                    }
+                    if dropSeries.count >= 3 {
+                        LineChartView(points: dropSeries, color: Theme.teal, height: 120)
+                    }
+                } else {
+                    EmptyDataHint(text: "Needs overnight heart-rate samples from the main sleep window. Sync intraday HR for recent days.")
+                }
+            }
+        }
+    }
+
+    // MARK: Multi-signal strain index
+
+    private func strainCard(_ a: DayAnalysis) -> some View {
+        let color = a.strainIndex.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
+        let deviationMetrics = a.deviations.filter { ["rhr", "resp", "temp"].contains($0.key) }
+        return SectionCard("Stress & Illness Early Warning", subtitle: "Multi-signal deviation score combining resting HR, respiration and skin temperature (when available) into a strain index.", accent: color) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let index = a.strainIndex {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("\(index)")
+                            .font(Theme.display(40, .black))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("/ 100 strain index")
+                            .font(Theme.label(11, .bold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        PillBadge(text: index < 34 ? "Calm" : (index < 67 ? "Elevated" : "Strained"), color: color)
+                    }
+                    MiniProgressBar(value: Double(index), color: color, height: 9)
+                } else {
+                    EmptyDataHint(text: "Needs a personal baseline for RHR, respiration or temperature.")
+                }
+                if !deviationMetrics.isEmpty {
+                    DeviationBarsView(metrics: deviationMetrics)
+                }
+            }
+        }
+    }
+
+    // MARK: Illness flag
+
+    private func illnessCard(_ a: DayAnalysis) -> some View {
+        let color = a.illnessRisk ? Theme.red : (a.illnessStreak == 1 ? Theme.yellow : Theme.green)
+        return SectionCard("Illness Early Warning", subtitle: "Flagged when resting HR and respiration are elevated while HRV is suppressed for 2+ consecutive nights.", accent: color) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: a.illnessRisk ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                        .foregroundStyle(color)
+                    Text(a.illnessRisk ? "2+ night illness pattern detected" : (a.illnessStreak == 1 ? "One night of warning signals" : "No multi-night illness pattern"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    PillBadge(text: a.confidence.label, color: a.lowConfidence ? Theme.orange : Theme.green)
+                }
+                Text("Rule: ΔRHR > +1σ, ΔRespiration > +1σ and ΔHRV < −1σ on the same night, repeated for at least two nights. One unusual night never triggers the flag.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                if a.illnessStreak > 0 {
+                    InfoRow(label: "Consecutive warning nights", value: "\(a.illnessStreak)", color: color)
+                }
+            }
+        }
+    }
+
+    // MARK: Sleep efficiency vs RHR
+
+    private func sleepCouplingCard(_ a: DayAnalysis) -> some View {
+        let color = a.unrefreshingSleep ? Theme.yellow : Theme.green
+        let rhrDeviation = a.deviations.first { $0.key == "rhr" }
+        return SectionCard("Sleep Efficiency vs RHR Coupling", subtitle: "Good sleep duration paired with elevated resting HR is an \u{201C}unrefreshing sleep\u{201D} signal.", accent: color) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: a.unrefreshingSleep ? "zzz" : "checkmark.circle.fill")
+                        .foregroundStyle(color)
+                    Text(a.unrefreshingSleep ? "Unrefreshing sleep signal" : "Sleep and resting HR aligned")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                if let perf = a.sleepPerformance {
+                    InfoRow(label: "Sleep performance", value: "\(Int(perf.rounded()))%", color: Theme.purple)
+                }
+                if let eff = a.sleepEfficiency {
+                    InfoRow(label: "Sleep efficiency", value: String(format: "%.0f%%", eff), color: Theme.purple)
+                }
+                if let rhrDev = rhrDeviation {
+                    InfoRow(label: "Resting HR vs baseline", value: "\(Fmt.signed(rhrDev.z, digits: 1))σ", color: Theme.zoneColor(rhrDev.zone))
+                }
+                if a.unrefreshingSleep {
+                    Text("You slept well by duration, but your body stayed stressed overnight. Consider an easier day and check the early-warning signals.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+
+    // MARK: Alerts
+
+    private func alertsCard(_ a: DayAnalysis) -> some View {
+        SectionCard("Strain Alerts", accent: Theme.orange) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(a.anomalyFlags, id: \.self) { flag in
+                    HStack(spacing: 8) {
+                        Circle().fill(Theme.orange).frame(width: 6, height: 6)
+                        Text(flag)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                }
+            }
+        }
+    }
+}

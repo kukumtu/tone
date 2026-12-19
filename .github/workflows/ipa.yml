@@ -1,0 +1,68 @@
+name: ipa
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "App/**"
+      - "Core/**"
+      - "ToneWidget/**"
+      - "project.yml"
+      - ".github/workflows/ipa.yml"
+  pull_request:
+    paths:
+      - "App/**"
+      - "Core/**"
+      - "ToneWidget/**"
+      - "project.yml"
+      - ".github/workflows/ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build IPA
+    runs-on: macos-15-intel
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (unsigned)
+        run: |
+          xcodebuild build \
+            -project Tone.xcodeproj \
+            -scheme Tone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/Tone.app dist/Payload/
+          APP=dist/Payload/Tone.app
+          codesign --force --sign - --entitlements ToneWidget/ToneWidget.entitlements "$APP/PlugIns/ToneWidget.appex"
+          codesign --force --sign - --entitlements App/Tone.entitlements "$APP"
+          (cd dist && zip -qry Tone.ipa Payload)
+          echo "Version: $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")"
+          ls -lh dist/Tone.ipa
+
+      - name: Keep as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tone-ipa
+          path: dist/Tone.ipa
+          retention-days: 30

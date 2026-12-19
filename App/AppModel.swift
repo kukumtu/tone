@@ -1,0 +1,504 @@
+import Foundation
+import Observation
+import AuthenticationServices
+import BackgroundTasks
+import UIKit
+
+@MainActor
+@Observable
+final class AppModel {
+    private enum Keys {
+        static let clientID = "tone.google.clientID"
+        static let onboarded = "tone.app.onboarded"
+        static let demoMode = "tone.app.demoMode"
+        static let daysBack = "tone.sync.daysBack"
+        static let hrDaysBack = "tone.sync.hrDaysBack"
+        static let sleepNeed = "tone.calc.sleepNeedMinutes"
+        static let age = "tone.calc.age"
+        static let sex = "tone.calc.sex"
+        static let maxHR = "tone.calc.maxHROverride"
+        static let lastSync = "tone.sync.lastSyncAt"
+        static let notifications = "tone.notify.enabled"
+        static let connectedAt = "tone.auth.connectedAt"
+    }
+
+    static let refreshTaskID = "com.kukumtu.tone.refresh"
+
+    var clientID: String {
+        didSet { defaults.set(clientID, forKey: Keys.clientID) }
+    }
+    var onboarded: Bool {
+        didSet { defaults.set(onboarded, forKey: Keys.onboarded) }
+    }
+    var demoMode: Bool {
+        didSet { defaults.set(demoMode, forKey: Keys.demoMode) }
+    }
+    var daysBack: Int {
+        didSet { defaults.set(daysBack, forKey: Keys.daysBack) }
+    }
+    var hrDaysBack: Int {
+        didSet { defaults.set(hrDaysBack, forKey: Keys.hrDaysBack) }
+    }
+    var baseSleepNeedMinutes: Double {
+        didSet {
+            defaults.set(baseSleepNeedMinutes, forKey: Keys.sleepNeed)
+            recomputeAll()
+        }
+    }
+    var age: Int {
+        didSet {
+            defaults.set(age, forKey: Keys.age)
+            recomputeAll()
+        }
+    }
+    var sex: BiologicalSex {
+        didSet {
+            defaults.set(sex.rawValue, forKey: Keys.sex)
+        }
+    }
+    var maxHROverride: Double {
+        didSet {
+            defaults.set(maxHROverride, forKey: Keys.maxHR)
+            recomputeAll()
+        }
+    }
+    var lastSyncAt: Date? {
+        didSet {
+            if let lastSyncAt {
+                defaults.set(lastSyncAt.timeIntervalSince1970, forKey: Keys.lastSync)
+            } else {
+                defaults.removeObject(forKey: Keys.lastSync)
+            }
+        }
+    }
+    private(set) var notificationsEnabled: Bool {
+        didSet { defaults.set(notificationsEnabled, forKey: Keys.notifications) }
+    }
+    private(set) var connectedAt: Date? {
+        didSet {
+            if let connectedAt {
+                defaults.set(connectedAt.timeIntervalSince1970, forKey: Keys.connectedAt)
+            } else {
+                defaults.removeObject(forKey: Keys.connectedAt)
+            }
+        }
+    }
+
+    // Runtime state
+    private(set) var syncing = false
+    private(set) var syncMessage = ""
+    private(set) var syncFraction: Double = 0
+    var lastError: String?
+    private(set) var syncLog: [SyncLogEntry] = []
+    var selectedDayKey: String
+    private(set) var todayKey: String
+    private(set) var profileName: String?
+    var journalPromptDay: String?
+
+    // Data & derived metrics
+    let store: MetricsStore
+    let journal: JournalStore
+    let auth = GoogleAuth()
+    private(set) var strainResults: [String: StrainResult] = [:]
+    private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
+    private(set) var analyses: [String: DayAnalysis] = [:]
+    private(set) var journalEntries: [String: JournalEntry] = [:]
+    private(set) var journalImpacts: [JournalMetricImpact] = []
+
+    private let defaults = UserDefaults.standard
+
+    init() {
+        let directory = FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Tone", isDirectory: true)
+        store = MetricsStore(directory: directory)
+        journal = JournalStore(directory: directory)
+
+        clientID = defaults.string(forKey: Keys.clientID) ?? ""
+        onboarded = defaults.bool(forKey: Keys.onboarded)
+        demoMode = defaults.bool(forKey: Keys.demoMode)
+        daysBack = (defaults.object(forKey: Keys.daysBack) as? Int) ?? 90
+        hrDaysBack = (defaults.object(forKey: Keys.hrDaysBack) as? Int) ?? 28
+        baseSleepNeedMinutes = (defaults.object(forKey: Keys.sleepNeed) as? Double) ?? 456
+        age = (defaults.object(forKey: Keys.age) as? Int) ?? 30
+        sex = (defaults.string(forKey: Keys.sex)).flatMap(BiologicalSex.init(rawValue:)) ?? .unspecified
+        maxHROverride = (defaults.object(forKey: Keys.maxHR) as? Double) ?? 0
+        lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
+        notificationsEnabled = defaults.bool(forKey: Keys.notifications)
+        connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
+
+        let startDay = DayKey.today()
+        todayKey = startDay
+        selectedDayKey = startDay
+
+        recomputeAll()
+        if notificationsEnabled {
+            rescheduleRoutineNotifications()
+            if let connectedAt {
+                ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
+            }
+        }
+    }
+
+    // MARK: - Config
+
+    var oauthConfig: GoogleOAuthConfig {
+        GoogleOAuthConfig(clientID: clientID)
+    }
+
+    var isConnected: Bool { auth.isConnected }
+
+    var strainConfig: StrainConfig {
+        StrainConfig(age: age, maxHROverride: maxHROverride > 0 ? maxHROverride : nil)
+    }
+
+    var sleepConfig: SleepEngineConfig {
+        var config = SleepEngineConfig()
+        config.baselineNeedMinutes = baseSleepNeedMinutes
+        return config
+    }
+
+    var hasData: Bool { !store.days.isEmpty }
+
+    var availableKeys: [String] { store.sortedKeys }
+
+    // MARK: - Access
+
+    func record(for key: String) -> DayRecord? { store.days[key] }
+    func analysis(for key: String) -> DayAnalysis? { analyses[key] }
+    func sleep(for key: String) -> SleepAnalysis? { sleepAnalyses[key] }
+    func strain(for key: String) -> StrainResult? { strainResults[key] }
+
+    var selectedAnalysis: DayAnalysis? { analyses[selectedDayKey] }
+
+    func shiftDay(_ delta: Int) {
+        let candidate = DayKey.addDays(selectedDayKey, delta)
+        if candidate > todayKey { return }
+        selectedDayKey = candidate
+    }
+
+    func trend(_ count: Int, endingAt key: String? = nil, _ value: (DayRecord) -> Double?) -> [(key: String, value: Double)] {
+        let end = key ?? selectedDayKey
+        let start = DayKey.addDays(end, -(count - 1))
+        return DayKey.keys(from: start, to: end).compactMap { dayKey in
+            guard let record = store.days[dayKey], let v = value(record) else { return nil }
+            return (dayKey, v)
+        }
+    }
+
+    func analysisTrend(_ count: Int, endingAt key: String? = nil, _ value: (DayAnalysis) -> Double?) -> [(key: String, value: Double)] {
+        let end = key ?? selectedDayKey
+        let start = DayKey.addDays(end, -(count - 1))
+        return DayKey.keys(from: start, to: end).compactMap { dayKey in
+            guard let analysis = analyses[dayKey], let v = value(analysis) else { return nil }
+            return (dayKey, v)
+        }
+    }
+
+    func averageReadiness(days: Int, endingAt key: String) -> Double? {
+        let start = DayKey.addDays(key, -(days - 1))
+        let values = DayKey.keys(from: start, to: key).compactMap { analyses[$0]?.readiness.map(Double.init) }
+        guard !values.isEmpty else { return nil }
+        return Stats.mean(values)
+    }
+
+    // MARK: - Journal
+
+    func journalEntry(for key: String) -> JournalEntry {
+        journalEntries[key] ?? JournalEntry(date: key)
+    }
+
+    func toggleJournal(_ factor: JournalFactor, on key: String) {
+        journal.toggle(factor, on: key)
+        journal.save()
+        recomputeJournalInsights()
+    }
+
+    private func recomputeJournalInsights() {
+        journalEntries = journal.entries
+        journalImpacts = AnalyticsEngine.journalImpacts(entries: journal.entries, days: store.days)
+    }
+
+    func maybeShowJournalPrompt() {
+        guard hasData, journalPromptDay == nil else { return }
+        let yesterday = DayKey.addDays(DayKey.today(), -1)
+        guard journal.entry(for: yesterday).factors.isEmpty,
+              let record = store.days[yesterday],
+              record.restingHR != nil || !record.sleepSessions.isEmpty || record.steps != nil else { return }
+        let promptedKey = "tone.journal.promptedFor"
+        guard defaults.string(forKey: promptedKey) != yesterday else { return }
+        defaults.set(yesterday, forKey: promptedKey)
+        journalPromptDay = yesterday
+    }
+
+    // MARK: - Recompute
+
+    func recomputeAll() {
+        let currentToday = DayKey.today()
+        if currentToday != todayKey {
+            let wasViewingToday = selectedDayKey == todayKey
+            todayKey = currentToday
+            if wasViewingToday { selectedDayKey = currentToday }
+        }
+
+        var strains: [String: StrainResult] = [:]
+        var strainScalar: [String: Double] = [:]
+        for (key, record) in store.days {
+            let result = StrainEngine.dayStrain(record: record, restingHR: record.restingHR, config: strainConfig)
+            strains[key] = result
+            strainScalar[key] = result.strain
+        }
+        strainResults = strains
+
+        sleepAnalyses = SleepEngine.analyze(days: store.days, config: sleepConfig, strainByDay: strainScalar)
+        analyses = AnalyticsEngine.analyze(
+            days: store.days,
+            sleep: sleepAnalyses,
+            strains: strains,
+            maxHR: strainConfig.maxHR
+        )
+        recomputeJournalInsights()
+
+        if store.days[selectedDayKey] == nil, selectedDayKey != todayKey, let last = store.sortedKeys.last {
+            selectedDayKey = last
+        }
+
+        let todayAnalysis = analyses[todayKey]
+        WidgetBridge.publish(
+            readiness: todayAnalysis?.readiness,
+            zone: todayAnalysis?.readinessZone ?? .yellow,
+            confidence: todayAnalysis?.confidence ?? .low,
+            hrvNights: todayAnalysis?.hrvNightsAvailable ?? 0,
+            sleepPerformance: sleepAnalyses[todayKey]?.hasData == true ? sleepAnalyses[todayKey]?.performance : nil,
+            strain: strainResults[todayKey]?.strain
+        )
+    }
+
+    // MARK: - Actions
+
+    func startDemo() {
+        let dataset = DemoData.generate(daysBack: 120, seed: 42)
+        store.replaceAll(dataset.days)
+        store.save()
+        journal.replaceAll(dataset.journal)
+        journal.save()
+        demoMode = true
+        onboarded = true
+        selectedDayKey = DayKey.today()
+        lastError = nil
+        recomputeAll()
+    }
+
+    func connect() async {
+        lastError = nil
+        let config = oauthConfig
+        guard config.isValid, let scheme = config.reversedClientScheme else {
+            lastError = AuthError.invalidClientID.errorDescription
+            return
+        }
+        let pkce = PKCE()
+        let state = UUID().uuidString
+        guard let url = auth.authorizationURL(config: config, pkce: pkce, state: state) else {
+            lastError = "Could not create authorization URL."
+            return
+        }
+        do {
+            let callback = try await WebAuthenticator.shared.authenticate(url: url, callbackScheme: scheme)
+            guard let code = GoogleAuth.extractCode(from: callback, expectedState: state) else {
+                lastError = "No valid authorization code received."
+                return
+            }
+            _ = try await auth.exchange(code: code, pkce: pkce, config: config)
+            connectedAt = Date()
+            scheduleBackgroundRefresh()
+            if notificationsEnabled, let connectedAt {
+                ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
+            }
+            if demoMode {
+                store.wipe()
+                journal.wipe()
+                demoMode = false
+            }
+            onboarded = true
+            recomputeAll()
+            await syncNow()
+        } catch let error as AuthError {
+            lastError = error.errorDescription
+        } catch {
+            let nsError = error as NSError
+            let cancelled = nsError.domain == ASWebAuthenticationSessionError.errorDomain
+                && nsError.code == ASWebAuthenticationSessionError.canceledLogin.rawValue
+            if !cancelled {
+                lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func syncNow(daysBackOverride: Int? = nil, hrDaysBackOverride: Int? = nil) async {
+        guard !syncing else { return }
+        guard isConnected else {
+            lastError = AuthError.notConnected.errorDescription
+            return
+        }
+        syncing = true
+        syncMessage = "Starting…"
+        syncFraction = 0
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        var bgTask: UIBackgroundTaskIdentifier = .invalid
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "tone.sync") {
+            UIApplication.shared.endBackgroundTask(bgTask)
+            bgTask = .invalid
+        }
+        defer {
+            syncing = false
+            UIApplication.shared.isIdleTimerDisabled = false
+            if bgTask != .invalid {
+                UIApplication.shared.endBackgroundTask(bgTask)
+            }
+        }
+
+        let client = HealthAPIClient(auth: auth, config: oauthConfig)
+        let engine = SyncEngine(client: client)
+
+        let daily = await engine.syncDailyMetrics(
+            existingDays: store.days,
+            daysBack: daysBackOverride ?? daysBack
+        ) { [weak self] progress in
+            Task { @MainActor in
+                self?.syncMessage = progress.message
+                self?.syncFraction = progress.fraction * 0.55
+            }
+        }
+        store.replaceAll(daily.updatedDays)
+        store.save()
+        syncLog = daily.log
+        profileName = daily.profile?.displayName ?? profileName
+        if sex == .unspecified, let profileSex = daily.profile?.sex, profileSex != .unspecified {
+            sex = profileSex
+        }
+        recomputeAll()
+
+        let hr = await engine.syncIntradayHeartRate(
+            existingDays: store.days,
+            hrDaysBack: hrDaysBackOverride ?? hrDaysBack
+        ) { [weak self] progress in
+            Task { @MainActor in
+                self?.syncMessage = progress.message
+                self?.syncFraction = 0.55 + progress.fraction * 0.45
+            }
+        }
+        store.replaceAll(hr.updatedDays)
+        store.save()
+        syncLog = daily.log + hr.log
+        lastSyncAt = Date()
+        recomputeAll()
+
+        if daily.hadErrors || hr.hadErrors {
+            lastError = "Sync completed with warnings – see the Sync log for details."
+        }
+
+        rescheduleRoutineNotifications()
+        maybeShowJournalPrompt()
+    }
+
+    func disconnect() {
+        auth.disconnect()
+        connectedAt = nil
+        ToneNotifications.cancelTokenExpiry()
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshTaskID)
+    }
+
+    func resetAll() {
+        store.wipe()
+        journal.wipe()
+        syncLog = []
+        lastSyncAt = nil
+        connectedAt = nil
+        demoMode = false
+        onboarded = false
+        profileName = nil
+        lastError = nil
+        ToneNotifications.cancelAll()
+        recomputeAll()
+    }
+
+    // MARK: - Notifications & background refresh
+
+    func rescheduleRoutineNotifications() {
+        guard notificationsEnabled else { return }
+        ToneNotifications.scheduleMorningReminder()
+    }
+
+    func setNotifications(enabled: Bool) async {
+        if enabled {
+            let granted = await ToneNotifications.requestAuthorization()
+            notificationsEnabled = granted
+            if granted {
+                if let connectedAt {
+                    ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
+                }
+                scheduleBackgroundRefresh()
+            }
+        } else {
+            notificationsEnabled = false
+            ToneNotifications.cancelAll()
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshTaskID)
+        }
+    }
+
+    func handleForeground() async {
+        let currentToday = DayKey.today()
+        let dayChanged = currentToday != todayKey
+        if dayChanged { recomputeAll() }
+
+        if demoMode && store.days[todayKey] == nil {
+            let dataset = DemoData.generate(daysBack: 120, seed: 42)
+            store.replaceAll(dataset.days)
+            store.save()
+            journal.replaceAll(dataset.journal)
+            journal.save()
+            selectedDayKey = todayKey
+            recomputeAll()
+        }
+
+        maybeShowJournalPrompt()
+        WidgetBridge.reloadTimelines()
+
+        guard isConnected, !syncing else { return }
+        let syncedToday = lastSyncAt.map { DayKey.string(from: $0) == todayKey } ?? false
+        let stale = lastSyncAt.map { Date().timeIntervalSince($0) >= 3600 } ?? true
+        if dayChanged || !syncedToday || stale {
+            await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
+        }
+        scheduleBackgroundRefresh()
+    }
+
+    func foregroundHourlyRefresh() async {
+        guard UIApplication.shared.applicationState == .active, isConnected, !syncing else { return }
+        await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
+    }
+
+    func scheduleBackgroundRefresh() {
+        guard isConnected else { return }
+        let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
+        request.earliestBeginDate = Date().addingTimeInterval(3600)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    func performBackgroundRefresh() async {
+        scheduleBackgroundRefresh()
+        guard isConnected else { return }
+        await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
+        guard notificationsEnabled, await ToneNotifications.isAuthorized() else { return }
+        let today = DayKey.today()
+        if let analysis = analyses[today], let readiness = analysis.readiness {
+            ToneNotifications.postReadinessSummary(
+                readiness: readiness,
+                zone: analysis.readinessZone,
+                confidence: analysis.confidence,
+                flags: analysis.anomalyFlags
+            )
+        }
+    }
+}

@@ -1,0 +1,20 @@
+Tone
+Copyright 2026
+
+Portions derived from Pulse (https://github.com/Luraxx/pulse)
+Copyright 2026 Luraxx
+Licensed under the Apache License, Version 2.0.
+
+The derived portions are primarily the Google Health API client and OAuth flow,
+sync engine, local metrics store, sleep/strain/stats engines, background refresh
+and widget-bridge patterns. Tone adds a new dark-navy interface, a new analytics
+engine and expanded journal/correlation features.
+
+Trademarks: WHOOP is a trademark of WHOOP, Inc. Google, Fitbit, Fitbit Air and
+Google Health are trademarks of Google LLC. This is an independent,
+non-commercial hobby project and is NOT affiliated with, endorsed by or
+sponsored by any of these companies. Not a medical device.
+
+Custom-derived indicators in Tone (including HRV/RHR ratio, RSA proxy, ACWR,
+sleep regularity index and composite readiness/ANS scores) are not clinically
+validated measurements.
