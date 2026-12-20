@@ -141,6 +141,47 @@ struct SleepArchitectureView: View {
                          : "Keep logging a few nights with sleep timing to calculate a recommended bedtime. Projected need and sleep debt are already available.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
+
+                    if planner.recommendedBedtimeMinutes != nil {
+                        HStack(spacing: 8) {
+                            Button {
+                                model.startBedtimeCountdown()
+                            } label: {
+                                Label(
+                                    model.bedtimeCountdownActive ? "Countdown active" : "Start countdown",
+                                    systemImage: model.bedtimeCountdownActive ? "checkmark.circle.fill" : "moon.zzz.fill"
+                                )
+                                .font(Theme.label(10, .heavy))
+                                .kerning(0.8)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Theme.purple.opacity(model.bedtimeCountdownActive ? 0.28 : 0.16)))
+                                .overlay(Capsule().stroke(Theme.purple.opacity(0.55), lineWidth: 1))
+                                .foregroundStyle(Theme.purple)
+                            }
+                            .buttonStyle(.plain)
+
+                            if model.bedtimeCountdownActive {
+                                Button {
+                                    model.stopBedtimeCountdown()
+                                } label: {
+                                    Text("Stop")
+                                        .font(Theme.label(10, .heavy))
+                                        .kerning(0.8)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 10)
+                                        .background(Capsule().fill(Theme.cardElevated.opacity(0.8)))
+                                        .overlay(Capsule().stroke(Theme.stroke.opacity(0.7), lineWidth: 1))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        Text("30 minutes before bedtime you'll get a notification, and the Live Activity counts down on your Lock Screen and Dynamic Island.")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Theme.textTertiary)
+                    }
                 } else {
                     EmptyDataHint(text: "Needs sleep timing data from at least one recent night. Sync sleep or log a night to plan tomorrow's sleep.")
                 }

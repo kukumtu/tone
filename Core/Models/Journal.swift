@@ -9,6 +9,7 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
     case lateMeal
     case lateCaffeine
     case highStress
+    case sex
     case sick
     case screenBeforeBed
     case exercised
@@ -25,6 +26,7 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
         case .lateMeal: return "Late meal"
         case .lateCaffeine: return "Late caffeine"
         case .highStress: return "High stress"
+        case .sex: return "Sex"
         case .sick: return "Sick"
         case .screenBeforeBed: return "Screen before bed"
         case .exercised: return "Worked out"
@@ -41,6 +43,7 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
         case .lateMeal: return "fork.knife"
         case .lateCaffeine: return "cup.and.saucer"
         case .highStress: return "bolt.heart"
+        case .sex: return "heart.fill"
         case .sick: return "thermometer.medium"
         case .screenBeforeBed: return "iphone"
         case .exercised: return "figure.run"
@@ -54,7 +57,7 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
     /// Short grouping used by the Behavioral & Environmental screen.
     public var groupLabel: String {
         switch self {
-        case .alcohol, .lateMeal, .lateCaffeine, .highStress, .sick, .exercised:
+        case .alcohol, .lateMeal, .lateCaffeine, .highStress, .sex, .sick, .exercised:
             return "Behavior"
         case .screenBeforeBed:
             return "Evening"

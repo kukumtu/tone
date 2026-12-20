@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import ActivityKit
 
 private let fallbackGroup = "group.com.kukumtu.tone"
 
@@ -246,10 +247,148 @@ struct ToneOverviewWidget: Widget {
     }
 }
 
+private let activityClockFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "HH:mm"
+    return f
+}()
+
+private func activityClock(_ date: Date) -> String {
+    activityClockFormatter.string(from: date)
+}
+
+private func activityHM(_ minutes: Double) -> String {
+    let total = Int(minutes.rounded())
+    return String(format: "%d:%02d", total / 60, total % 60)
+}
+
+private func activityClockFromMinutes(_ minutes: Double) -> String {
+    let m = (Int(minutes.rounded()) % 1440 + 1440) % 1440
+    return String(format: "%02d:%02d", m / 60, m % 60)
+}
+
+private func activityCountdown(_ bedtime: Date) -> Text {
+    let now = Date()
+    if bedtime > now {
+        return Text(timerInterval: now...bedtime, countsDown: true)
+    }
+    return Text("00:00")
+}
+
+struct ToneBedtimeLockScreenView: View {
+    let context: ActivityViewContext<BedtimeActivityAttributes>
+
+    private var bedtime: Date { context.state.bedtime }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "bed.double.fill")
+                    .font(.system(size: 12, weight: .bold))
+                Text("BEDTIME COUNTDOWN")
+                    .font(.system(size: 10, weight: .heavy))
+                    .kerning(1.3)
+                Spacer(minLength: 4)
+                if let wake = context.state.wakeTimeMinutes {
+                    Text("Wake \(activityClockFromMinutes(wake))")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
+            }
+            .foregroundStyle(sleepPurple)
+
+            HStack(alignment: .center, spacing: 12) {
+                activityCountdown(bedtime)
+                    .font(.system(size: 40, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .frame(maxWidth: 175, alignment: .leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("until bedtime")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                    Text("Lights out at \(activityClock(bedtime))")
+                        .font(.system(size: 14, weight: .heavy))
+                        .foregroundStyle(.white)
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "moon.zzz.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(sleepPurple)
+                Text("\(activityHM(context.state.projectedNeedMinutes)) h planned sleep")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct ToneBedtimeLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: BedtimeActivityAttributes.self) { context in
+            ToneBedtimeLockScreenView(context: context)
+                .activityBackgroundTint(widgetBG)
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "bed.double.fill")
+                            .foregroundStyle(sleepPurple)
+                        Text("Bedtime")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(.white)
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    activityCountdown(context.state.bedtime)
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .frame(width: 64, alignment: .trailing)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack {
+                        Text("Lights out \(activityClock(context.state.bedtime))")
+                        Spacer()
+                        Text("\(activityHM(context.state.projectedNeedMinutes)) h planned")
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .padding(.horizontal, 4)
+                }
+            } compactLeading: {
+                Image(systemName: "bed.double.fill")
+                    .foregroundStyle(sleepPurple)
+            } compactTrailing: {
+                activityCountdown(context.state.bedtime)
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .frame(width: 54)
+            } minimal: {
+                Image(systemName: "bed.double.fill")
+                    .foregroundStyle(sleepPurple)
+            }
+            .widgetURL(URL(string: "tone://sleep"))
+            .keylineTint(sleepPurple)
+        }
+    }
+}
+
 @main
 struct ToneWidgets: WidgetBundle {
     var body: some Widget {
         ToneReadinessWidget()
         ToneOverviewWidget()
+        ToneBedtimeLiveActivity()
     }
 }

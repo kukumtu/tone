@@ -37,6 +37,7 @@ struct HomeView: View {
                 quickMetrics
                 contributorsCard
                 journalCard
+                DailySummaryCard()
                 footer
             }
             .padding(.horizontal, 15)
@@ -268,7 +269,7 @@ struct HomeView: View {
 
             NavigationLink { HealthspanView() } label: {
                 MetricTile(
-                    title: "Healthspan",
+                    title: "Tone Age",
                     value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f", $0) } ?? "–",
                     unit: "yrs",
                     sub: healthspanSub,

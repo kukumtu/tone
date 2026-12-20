@@ -165,7 +165,7 @@ struct SettingsView: View {
 
     private var notificationsSection: some View {
         Section {
-            Toggle("Morning readiness summary", isOn: Binding(
+            Toggle("Readiness & bedtime reminders", isOn: Binding(
                 get: { model.notificationsEnabled },
                 set: { on in Task { await model.setNotifications(enabled: on) } }
             ))
@@ -173,7 +173,7 @@ struct SettingsView: View {
         } header: {
             sectionTitle("Notifications")
         } footer: {
-            Text("Mornings: your readiness after the background sync, or a 7:30 reminder to open the app if iOS has not run the sync yet. You also get a warning before the 7-day Google test connection expires. Everything is local; nothing is sent to a server.")
+            Text("Mornings: your readiness after the background sync, or a 7:30 reminder to open the app if iOS has not run the sync yet. Evenings: a warning 30 minutes before your recommended bedtime, with a Live Activity countdown on your Lock Screen and Dynamic Island. You also get a warning before the 7-day Google test connection expires. Everything is local; nothing is sent to a server.")
         }
     }
 

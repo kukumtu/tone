@@ -31,12 +31,11 @@ struct HealthspanView: View {
             VStack(spacing: 14) {
                 if let latest {
                     heroCard(latest)
-                    paceCard(latest)
                     metricsCard(latest)
                     weeklyTrendCard(latest)
                 } else {
-                    SectionCard("Healthspan", accent: Theme.teal) {
-                        EmptyDataHint(text: "Healthspan needs a little more health data — sync Google Health or load demo data first.")
+                    SectionCard("Tone Age", accent: Theme.teal) {
+                        EmptyDataHint(text: "Tone Age needs a little more health data — sync Google Health or load demo data first.")
                     }
                 }
             }
@@ -45,7 +44,7 @@ struct HealthspanView: View {
             .padding(.bottom, 26)
         }
         .toneScreen()
-        .navigationTitle("Healthspan")
+        .navigationTitle("Tone Age")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -55,7 +54,7 @@ struct HealthspanView: View {
         return HeroCard(accent: color) {
             VStack(spacing: 14) {
                 HStack {
-                    Text("HEALTHSPAN AGE")
+                    Text("TONE AGE")
                         .font(Theme.label(10, .heavy))
                         .kerning(1.7)
                         .foregroundStyle(Theme.textSecondary)
@@ -125,50 +124,6 @@ struct HealthspanView: View {
         }
     }
 
-    private func paceCard(_ result: HealthspanResult) -> some View {
-        let color = paceColor
-        return SectionCard(
-            "Pace of Aging",
-            subtitle: "Healthspan age ÷ chronological age. Below 1.00× means your body is estimated to be aging slower than calendar time; above 1.00× means faster.",
-            accent: color
-        ) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    StatTile(
-                        label: "Healthspan age",
-                        value: result.healthspanAge.map { String(format: "%.1f", $0) } ?? "–",
-                        sub: "years",
-                        color: Theme.teal
-                    )
-                    StatTile(
-                        label: "Chronological age",
-                        value: "\(result.chronoAge)",
-                        sub: "years",
-                        color: Theme.accent
-                    )
-                    StatTile(
-                        label: "Pace",
-                        value: result.paceOfAging.map { String(format: "%.2f×", $0) } ?? "–",
-                        sub: paceTitle,
-                        color: color
-                    )
-                }
-                if let pct = result.pacePercent {
-                    HStack(spacing: 8) {
-                        Image(systemName: pct <= 0 ? "arrow.down.right.circle.fill" : "arrow.up.right.circle.fill")
-                            .foregroundStyle(color)
-                        Text("Estimated \(pct <= 0 ? "slower" : "faster") \(String(format: "%.0f", abs(pct)))% than chronological pace.")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                Text("Pace of Aging is a relative estimate, not a prediction of lifespan. It moves as your 30-day health metrics change and is refreshed from completed weeks.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.textTertiary)
-            }
-        }
-    }
-
     private func metricsCard(_ result: HealthspanResult) -> some View {
         SectionCard(
             "9 Health Metrics",
@@ -207,7 +162,7 @@ struct HealthspanView: View {
                     }
                 }
                 if result.calibrating {
-                    Text("Still calibrating — Healthspan is most stable with 14+ days of valid recovery data and 7+ HRV nights.")
+                    Text("Still calibrating — Tone Age is most stable with 14+ days of valid recovery data and 7+ HRV nights.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.orange)
                 }
@@ -223,7 +178,7 @@ struct HealthspanView: View {
         let baseline = Baseline(mean: Double(result.chronoAge), sd: 0.4, count: 30)
         return SectionCard(
             "Weekly Trend",
-            subtitle: "One Healthspan Age snapshot per completed Monday–Sunday week. Dashed line marks your chronological age.",
+            subtitle: "One Tone Age snapshot per completed Monday–Sunday week. Dashed line marks your chronological age.",
             accent: Theme.purple
         ) {
             VStack(alignment: .leading, spacing: 10) {
@@ -236,7 +191,7 @@ struct HealthspanView: View {
                     Image(systemName: "clock.arrow.circlepath")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Theme.purple)
-                    Text("Refreshes automatically each week. Ask your clinician about persistent changes in Healthspan Age or Pace of Aging.")
+                    Text("Refreshes automatically each week. Ask your clinician about persistent changes in Tone Age or Pace of Aging.")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }

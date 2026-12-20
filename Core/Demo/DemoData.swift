@@ -197,6 +197,7 @@ public enum DemoData {
             if Double.random(in: 0...1, using: &rng) < 0.17 { todayFactors.insert(.lateMeal) }
             if Double.random(in: 0...1, using: &rng) < 0.14 { todayFactors.insert(.lateCaffeine) }
             if Double.random(in: 0...1, using: &rng) < 0.12 { todayFactors.insert(.highStress) }
+            if Double.random(in: 0...1, using: &rng) < 0.10 { todayFactors.insert(.sex) }
             if Double.random(in: 0...1, using: &rng) < 0.13 { todayFactors.insert(.screenBeforeBed) }
             if Double.random(in: 0...1, using: &rng) < 0.08 { todayFactors.insert(.warmRoom) }
             if Double.random(in: 0...1, using: &rng) < 0.04 { todayFactors.insert(.coldRoom) }

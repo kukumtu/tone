@@ -2,10 +2,12 @@ import Foundation
 import UserNotifications
 
 /// Local-only notifications: morning readiness summary after background sync,
-/// a fallback morning reminder, and a warning before the Google test token expires.
+/// a fallback morning reminder, a 30-minute bedtime warning before the
+/// recommended bedtime, and a warning before the Google test token expires.
 enum ToneNotifications {
     static let tokenExpiryID = "tone.tokenExpiry"
     static let morningReminderID = "tone.morningReminder"
+    static let bedtimeReminderID = "tone.bedtimeReminder"
 
     private static var center: UNUserNotificationCenter { .current() }
 
@@ -45,6 +47,30 @@ enum ToneNotifications {
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         center.add(UNNotificationRequest(identifier: morningReminderID, content: content, trigger: trigger))
+    }
+
+    static func scheduleBedtimeReminder(bedtime: Date, projectedNeedMinutes: Double?, wakeTimeMinutes: Double?) {
+        cancelBedtimeReminder()
+        let fireDate = bedtime.addingTimeInterval(-30 * 60)
+        guard fireDate > Date() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Bedtime in 30 minutes"
+        var parts: [String] = ["Recommended bedtime \(Fmt.clock(bedtime))."]
+        if let projectedNeedMinutes {
+            parts.append("Aim for \(Fmt.hm(projectedNeedMinutes)) h of sleep.")
+        }
+        if let wakeTimeMinutes {
+            parts.append("Habitual wake \(Fmt.clockFromMinutes(wakeTimeMinutes)).")
+        }
+        content.body = parts.joined(separator: " ")
+        content.sound = .default
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        center.add(UNNotificationRequest(identifier: bedtimeReminderID, content: content, trigger: trigger))
+    }
+
+    static func cancelBedtimeReminder() {
+        center.removePendingNotificationRequests(withIdentifiers: [bedtimeReminderID])
     }
 
     static func scheduleTokenExpiry(connectedAt: Date) {

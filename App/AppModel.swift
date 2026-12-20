@@ -43,6 +43,7 @@ final class AppModel {
         didSet {
             defaults.set(baseSleepNeedMinutes, forKey: Keys.sleepNeed)
             recomputeAll()
+            rescheduleRoutineNotifications()
         }
     }
     var age: Int {
@@ -54,6 +55,7 @@ final class AppModel {
     var sex: BiologicalSex {
         didSet {
             defaults.set(sex.rawValue, forKey: Keys.sex)
+            recomputeAll()
         }
     }
     var maxHROverride: Double {
@@ -94,6 +96,7 @@ final class AppModel {
     private(set) var todayKey: String
     private(set) var profileName: String?
     var journalPromptDay: String?
+    private(set) var bedtimeCountdownActive = false
 
     // Data & derived metrics
     let store: MetricsStore
@@ -136,11 +139,9 @@ final class AppModel {
         selectedDayKey = startDay
 
         recomputeAll()
-        if notificationsEnabled {
-            rescheduleRoutineNotifications()
-            if let connectedAt {
-                ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
-            }
+        rescheduleRoutineNotifications()
+        if notificationsEnabled, let connectedAt {
+            ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
         }
     }
 
@@ -209,8 +210,16 @@ final class AppModel {
     /// Sleep Planner for the selected day: projected need, habitual wake time
     /// and recommended bedtime from sleep debt, strain and recent wake times.
     var bedtimePlanner: BedtimeRecommendation? {
+        bedtimePlanner(for: selectedDayKey)
+    }
+
+    /// Sleep Planner for today, used by reminders and the Lock Screen countdown.
+    var tonightPlanner: BedtimeRecommendation? {
+        bedtimePlanner(for: todayKey)
+    }
+
+    private func bedtimePlanner(for key: String) -> BedtimeRecommendation? {
         guard hasData else { return nil }
-        let key = selectedDayKey
         let debt = sleepAnalyses[key]?.debtAfterMinutes
             ?? store.sortedKeys.last.flatMap { sleepAnalyses[$0]?.debtAfterMinutes }
             ?? 0
@@ -224,6 +233,33 @@ final class AppModel {
             recentWakeTimes: recentWakes,
             config: sleepConfig
         )
+    }
+
+    private func nextBedtimeDate(from minutes: Double, now: Date = Date()) -> Date? {
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: now)
+        let candidate = startOfDay.addingTimeInterval(minutes * 60)
+        if candidate > now {
+            return candidate
+        }
+        return calendar.date(byAdding: .day, value: 1, to: candidate)
+    }
+
+    func startBedtimeCountdown() {
+        guard let planner = tonightPlanner,
+              let minutes = planner.recommendedBedtimeMinutes,
+              let bedtime = nextBedtimeDate(from: minutes),
+              bedtime > Date() else { return }
+        bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
+            bedtime: bedtime,
+            projectedNeedMinutes: planner.projectedNeedMinutes,
+            wakeTimeMinutes: planner.habitualWakeMinutes
+        )
+    }
+
+    func stopBedtimeCountdown() {
+        BedtimeLiveActivity.endAll()
+        bedtimeCountdownActive = false
     }
 
     // MARK: - Journal
@@ -501,14 +537,65 @@ final class AppModel {
         profileName = nil
         lastError = nil
         ToneNotifications.cancelAll()
+        BedtimeLiveActivity.endAll()
+        bedtimeCountdownActive = false
         recomputeAll()
     }
 
     // MARK: - Notifications & background refresh
 
     func rescheduleRoutineNotifications() {
-        guard notificationsEnabled else { return }
-        ToneNotifications.scheduleMorningReminder()
+        if notificationsEnabled {
+            ToneNotifications.scheduleMorningReminder()
+        }
+        syncBedtimePlanning()
+    }
+
+    /// Schedules the 30-minute bedtime warning and keeps the Live Activity
+    /// countdown in sync. Auto-starts the countdown when today's recommended
+    /// bedtime is within 4 hours; updates an already running countdown.
+    private func syncBedtimePlanning() {
+        guard let planner = tonightPlanner,
+              let minutes = planner.recommendedBedtimeMinutes,
+              let bedtime = nextBedtimeDate(from: minutes) else {
+            if notificationsEnabled {
+                ToneNotifications.cancelBedtimeReminder()
+            }
+            return
+        }
+
+        if notificationsEnabled {
+            ToneNotifications.scheduleBedtimeReminder(
+                bedtime: bedtime,
+                projectedNeedMinutes: planner.projectedNeedMinutes,
+                wakeTimeMinutes: planner.habitualWakeMinutes
+            )
+        } else {
+            ToneNotifications.cancelBedtimeReminder()
+        }
+
+        let now = Date()
+        if now >= bedtime {
+            BedtimeLiveActivity.endAll()
+            bedtimeCountdownActive = false
+            return
+        }
+
+        let active = BedtimeLiveActivity.activeActivity
+        if let active, active.content.state.bedtime <= now {
+            BedtimeLiveActivity.endAll()
+        }
+        let hasActive = active != nil && (active?.content.state.bedtime ?? .distantPast) > now
+        let withinWindow = now >= bedtime.addingTimeInterval(-4 * 3600)
+        if hasActive || (notificationsEnabled && withinWindow) {
+            bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
+                bedtime: bedtime,
+                projectedNeedMinutes: planner.projectedNeedMinutes,
+                wakeTimeMinutes: planner.habitualWakeMinutes
+            )
+        } else {
+            bedtimeCountdownActive = hasActive
+        }
     }
 
     func setNotifications(enabled: Bool) async {
@@ -520,11 +607,14 @@ final class AppModel {
                     ToneNotifications.scheduleTokenExpiry(connectedAt: connectedAt)
                 }
                 scheduleBackgroundRefresh()
+                rescheduleRoutineNotifications()
             }
         } else {
             notificationsEnabled = false
             ToneNotifications.cancelAll()
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshTaskID)
+            BedtimeLiveActivity.endAll()
+            bedtimeCountdownActive = false
         }
     }
 
@@ -543,6 +633,7 @@ final class AppModel {
             recomputeAll()
         }
 
+        rescheduleRoutineNotifications()
         maybeShowJournalPrompt()
         WidgetBridge.reloadTimelines()
 
@@ -569,6 +660,7 @@ final class AppModel {
 
     func performBackgroundRefresh() async {
         scheduleBackgroundRefresh()
+        rescheduleRoutineNotifications()
         guard isConnected else { return }
         await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
         guard notificationsEnabled, await ToneNotifications.isAuthorized() else { return }

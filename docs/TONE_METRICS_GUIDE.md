@@ -132,7 +132,7 @@ Interpretation: each bar shows which signal is helping or dragging overall readi
 ### 2.5 Daily check-in
 
 Grid of behaviour/environment tags for the selected day:
-**Alcohol, Late meal, Late caffeine, High stress, Sick, Screen before bed, Worked out, Travel, Warm room, Cold room, High altitude.**
+**Alcohol, Late meal, Late caffeine, High stress, Sex, Sick, Screen before bed, Worked out, Travel, Warm room, Cold room, High altitude.**
 Toggling a tag saves it locally and feeds the next-night correlations in Behavioral & Environmental.
 
 ### 2.6 Warnings & footer
@@ -432,6 +432,7 @@ Rows for Deep, REM, Light, Awake with duration (`h:mm`) and percent of asleep ti
 | **Late meal** | Behavior | Late/heavy meal close to bedtime. |
 | **Late caffeine** | Behavior | Caffeine later in the day. |
 | **High stress** | Behavior | High psychological stress day. |
+| **Sex** | Behavior | Sexual activity that day. |
 | **Sick** | Behavior | Felt ill / symptoms. |
 | **Screen before bed** | Evening | Screen use before sleep. |
 | **Worked out** | Behavior | Workout/training day. |
