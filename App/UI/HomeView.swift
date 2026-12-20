@@ -188,7 +188,7 @@ struct HomeView: View {
                     value: analysis?.hrvRhrRatio.map { String(format: "%.2f", $0) } ?? "–",
                     unit: "HRV/RHR",
                     sub: ansTileSub,
-                    color: Theme.teal,
+                    color: ansTileColor,
                     icon: "waveform.path.ecg"
                 )
             }
@@ -200,7 +200,7 @@ struct HomeView: View {
                     value: analysis?.acwr.map { String(format: "%.2f", $0) } ?? "–",
                     unit: "ACWR",
                     sub: acwrSub,
-                    color: Theme.orange,
+                    color: acwrTileColor,
                     icon: "flame.fill"
                 )
             }
@@ -212,7 +212,7 @@ struct HomeView: View {
                     value: analysis?.recoveryDebt.map { "\($0)" } ?? "–",
                     unit: "/100",
                     sub: debtSub,
-                    color: Theme.yellow,
+                    color: Theme.loadColor(analysis?.recoveryDebt),
                     icon: "battery.25percent"
                 )
             }
@@ -224,7 +224,7 @@ struct HomeView: View {
                     value: analysis?.sleepRegularity.map { "\(Int($0.rounded()))" } ?? "–",
                     unit: "/100",
                     sub: regularitySub,
-                    color: Theme.purple,
+                    color: regularityTileColor,
                     icon: "bed.double.fill"
                 )
             }
@@ -278,6 +278,26 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private var ansTileColor: Color {
+        guard let a = analysis, a.hrvRhrRatio != nil else { return Theme.textSecondary }
+        return Theme.zoneColor(a.hrvRhrRatioZone)
+    }
+
+    private var acwrTileColor: Color {
+        guard let a = analysis, let acwr = a.acwr else { return Theme.textSecondary }
+        if acwr < 0.8 { return Theme.yellow }
+        if acwr <= 1.3 { return Theme.green }
+        if acwr <= 1.5 { return Theme.yellow }
+        return Theme.red
+    }
+
+    private var regularityTileColor: Color {
+        guard let a = analysis, let sri = a.sleepRegularity else { return Theme.textSecondary }
+        if sri >= 80 { return Theme.green }
+        if sri >= 60 { return Theme.yellow }
+        return Theme.red
     }
 
     private var strainColor: Color {

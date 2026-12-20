@@ -76,7 +76,7 @@ struct KeyVisualizationsView: View {
                 sparkRow(
                     title: "Resting HR",
                     unit: "bpm",
-                    color: Theme.red,
+                    color: Theme.accent,
                     pairs: model.trend(30, endingAt: key) { $0.restingHR }
                 )
                 sparkRow(
@@ -167,7 +167,7 @@ struct KeyVisualizationsView: View {
                 comparisonRow(
                     title: "Resting HR",
                     unit: "bpm",
-                    color: Theme.red,
+                    color: Theme.accent,
                     pairs: model.trend(30, endingAt: key) { $0.restingHR }
                 )
                 comparisonRow(

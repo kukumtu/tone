@@ -81,7 +81,7 @@ struct CardioFitnessView: View {
 
     private func vo2Card(_ a: DayAnalysis) -> some View {
         let points = chartPoints(model.trend(60, endingAt: key) { $0.vo2max })
-        let trendColor: Color = a.vo2maxTrend == .rising ? Theme.green : (a.vo2maxTrend == .falling ? Theme.red : Theme.yellow)
+        let trendColor: Color = a.vo2maxTrend == .rising ? Theme.green : (a.vo2maxTrend == .falling ? Theme.red : Theme.teal)
         let readiness = a.readiness
         let combined: String = {
             guard let vo2 = a.vo2max, let readiness else { return "Needs VO₂max and readiness data." }

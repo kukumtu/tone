@@ -124,7 +124,7 @@ struct SleepArchitectureView: View {
                             label: "Current sleep debt",
                             value: "\(Fmt.hm(planner.debtMinutes)) h",
                             sub: "repayment budget",
-                            color: planner.debtMinutes >= 60 ? Theme.yellow : Theme.green,
+                            color: Theme.loadColor(Int(Stats.clamp(planner.debtMinutes / 300 * 100, 0, 100).rounded())),
                             small: true
                         )
                         StatTile(
@@ -150,7 +150,7 @@ struct SleepArchitectureView: View {
 
     private func regularityCard(_ a: DayAnalysis) -> some View {
         let sri = a.sleepRegularity
-        let color = sri.map { Theme.zoneColor(score: Int($0.rounded())) } ?? Theme.textSecondary
+        let color: Color = sri.map { $0 >= 80 ? Theme.green : ($0 >= 60 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
         return SectionCard("Sleep Regularity Index", subtitle: "Consistency of sleep and wake times across the last 14 nights, derived from sleep stages.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let sri {
@@ -216,7 +216,8 @@ struct SleepArchitectureView: View {
     private func gapCard(_ a: DayAnalysis) -> some View {
         let gap = a.sleepRecoveryGap
         let stressedSleep = (a.sleepPerformance ?? 0) >= 80 && (a.physiologicalRecovery ?? 100) <= 60
-        let color: Color = stressedSleep ? Theme.orange : ((gap ?? 0) >= -10 ? Theme.green : Theme.yellow)
+        let gapMagnitude = abs(gap ?? 0)
+        let color: Color = stressedSleep ? Theme.orange : (gapMagnitude >= 10 ? Theme.yellow : Theme.green)
         return SectionCard("Sleep Performance vs Physiological Recovery", subtitle: "Compares how well you slept with how recovered your physiology looks — highlighting \u{201C}sleep great, body stressed\u{201D} days.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let sleepPerf = a.sleepPerformance, let physio = a.physiologicalRecovery {

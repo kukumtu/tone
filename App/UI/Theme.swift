@@ -63,6 +63,14 @@ enum Theme {
         return "Strained"
     }
 
+    /// Higher = more burden / load / debt (so low is good).
+    static func loadColor(_ score: Int?) -> Color {
+        guard let score else { return textSecondary }
+        if score < 34 { return green }
+        if score < 67 { return yellow }
+        return red
+    }
+
     /// Higher = more predicted stress.
     static func stressColor(_ score: Int?) -> Color {
         guard let score else { return textSecondary }

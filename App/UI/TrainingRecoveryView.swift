@@ -221,7 +221,7 @@ struct TrainingRecoveryView: View {
     // MARK: Recovery debt
 
     private func debtCard(_ a: DayAnalysis) -> some View {
-        let color = a.recoveryDebt.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
+        let color = Theme.loadColor(a.recoveryDebt)
         return SectionCard("Recovery Debt", subtitle: "Cumulative sleep debt + HRV suppression + elevated resting HR.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let debt = a.recoveryDebt {
@@ -261,9 +261,9 @@ struct TrainingRecoveryView: View {
                                 Text("\(Int(component.severity.rounded()))%")
                                     .font(Theme.display(13, .bold))
                                     .monospacedDigit()
-                                    .foregroundStyle(Theme.zoneColor(score: Int(component.severity.rounded())))
+                                    .foregroundStyle(Theme.loadColor(Int(component.severity.rounded())))
                             }
-                            MiniProgressBar(value: component.severity, color: Theme.zoneColor(score: Int(component.severity.rounded())), height: 7)
+                            MiniProgressBar(value: component.severity, color: Theme.loadColor(Int(component.severity.rounded())), height: 7)
                             Text(component.detail)
                                 .font(Theme.label(9, .semibold))
                                 .foregroundStyle(Theme.textTertiary)

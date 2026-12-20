@@ -57,7 +57,7 @@ struct AdvancedReadinessView: View {
 
     private func sympatheticCard(_ a: DayAnalysis) -> some View {
         let load = a.sympatheticLoad
-        let color = load.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
+        let color = Theme.loadColor(load)
         return SectionCard("Sympathetic Load Index", subtitle: "Inverts RHR and respiration deviations, adds HRV suppression, temperature and elevated-HR minutes outside sleep and workouts.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let load {
@@ -97,10 +97,10 @@ struct AdvancedReadinessView: View {
                                 Text("\(Int(component.load.rounded()))%")
                                     .font(Theme.display(12, .bold))
                                     .monospacedDigit()
-                                    .foregroundStyle(Theme.zoneColor(score: Int(component.load.rounded())))
+                                    .foregroundStyle(Theme.loadColor(Int(component.load.rounded())))
                                     .frame(width: 38, alignment: .trailing)
                             }
-                            MiniProgressBar(value: component.load, color: Theme.zoneColor(score: Int(component.load.rounded())), height: 7)
+                            MiniProgressBar(value: component.load, color: Theme.loadColor(Int(component.load.rounded())), height: 7)
                             Text(component.detail)
                                 .font(Theme.label(9, .semibold))
                                 .foregroundStyle(Theme.textTertiary)
