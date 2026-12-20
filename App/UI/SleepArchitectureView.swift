@@ -223,22 +223,19 @@ struct SleepArchitectureView: View {
                             label: "Disruptions",
                             value: "\(a.hypopneaEvents)",
                             sub: "SpO₂ dips ≥ 3%",
-                            color: color,
-                            small: true
+                            color: color
                         )
                         StatTile(
                             label: "Monitored sleep",
                             value: a.hypopneaMonitoredHours.map { String(format: "%.1f h", $0) } ?? "–",
                             sub: "main sleep",
-                            color: Theme.accent,
-                            small: true
+                            color: Theme.accent
                         )
                         StatTile(
                             label: "Lowest SpO₂",
                             value: record?.spo2Min.map { String(format: "%.0f%%", $0) } ?? "–",
                             sub: "overnight min",
-                            color: Theme.orange,
-                            small: true
+                            color: Theme.orange
                         )
                     }
 
