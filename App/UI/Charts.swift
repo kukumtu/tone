@@ -346,6 +346,96 @@ struct RadarChartView: View {
     }
 }
 
+// MARK: - Overnight SpO₂ chart
+
+struct SpO2NightChart: View {
+    let samples: [OxygenSample]
+    let baseline: Double
+    var threshold: Double? = nil
+    var color: Color = Theme.teal
+    var height: CGFloat = 130
+
+    var body: some View {
+        let data = samples.sorted { $0.t < $1.t }
+        let values = data.map(\.percent)
+        let low = threshold ?? (baseline - 3.0)
+        let yMin = max(80, min((values.min() ?? 90), low) - 1.5)
+        let yMax = min(100, max((values.max() ?? 99), baseline) + 1.0)
+
+        return VStack(spacing: 4) {
+            GeometryReader { _ in
+                Canvas { context, size in
+                    guard data.count >= 2, let first = data.first, let last = data.last else { return }
+                    let total = max(last.t.timeIntervalSince(first.t), 1)
+                    func xPos(_ t: Date) -> CGFloat {
+                        CGFloat(t.timeIntervalSince(first.t) / total) * size.width
+                    }
+                    func yPos(_ v: Double) -> CGFloat {
+                        CGFloat((v - yMin) / max(yMax - yMin, 0.001)) * size.height
+                    }
+
+                    for level in stride(from: ceil(yMin), through: floor(yMax), by: 1) {
+                        if Int(level) % 2 != 0 { continue }
+                        let y = yPos(level)
+                        var grid = Path()
+                        grid.move(to: CGPoint(x: 0, y: y))
+                        grid.addLine(to: CGPoint(x: size.width, y: y))
+                        context.stroke(grid, with: .color(Theme.hairline.opacity(0.7)), lineWidth: 1)
+                    }
+
+                    // Typical baseline + desaturation threshold
+                    let baseY = yPos(baseline)
+                    var basePath = Path()
+                    basePath.move(to: CGPoint(x: 0, y: baseY))
+                    basePath.addLine(to: CGPoint(x: size.width, y: baseY))
+                    context.stroke(basePath, with: .color(Theme.textTertiary.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+
+                    let thY = yPos(low)
+                    var thPath = Path()
+                    thPath.move(to: CGPoint(x: 0, y: thY))
+                    thPath.addLine(to: CGPoint(x: size.width, y: thY))
+                    context.stroke(thPath, with: .color(Theme.orange.opacity(0.65)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+
+                    var line = Path()
+                    for (i, s) in data.enumerated() {
+                        let p = CGPoint(x: xPos(s.t), y: yPos(s.percent))
+                        if i == 0 { line.move(to: p) } else { line.addLine(to: p) }
+                    }
+                    var area = line
+                    area.addLine(to: CGPoint(x: xPos(last.t), y: size.height))
+                    area.addLine(to: CGPoint(x: xPos(first.t), y: size.height))
+                    area.closeSubpath()
+                    context.fill(area, with: .linearGradient(
+                        Gradient(colors: [color.opacity(0.24), color.opacity(0.0)]),
+                        startPoint: .zero,
+                        endPoint: CGPoint(x: 0, y: size.height)
+                    ))
+                    context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+
+                    for s in data where s.percent <= low {
+                        let p = CGPoint(x: xPos(s.t), y: yPos(s.percent))
+                        let dot = CGRect(x: p.x - 2.4, y: p.y - 2.4, width: 4.8, height: 4.8)
+                        context.fill(Path(ellipseIn: dot), with: .color(Theme.orange))
+                    }
+                }
+            }
+            .frame(height: height)
+
+            HStack {
+                if let first = data.first, let last = data.last {
+                    Text(Fmt.clock(first.t))
+                    Spacer()
+                    Text(String(format: "Typical %.0f%% · dip threshold %.0f%%", baseline, low))
+                    Spacer()
+                    Text(Fmt.clock(last.t))
+                }
+            }
+            .font(Theme.label(9, .semibold))
+            .foregroundStyle(Theme.textTertiary)
+        }
+    }
+}
+
 // MARK: - Scatter chart
 
 struct ScatterDatum: Identifiable {

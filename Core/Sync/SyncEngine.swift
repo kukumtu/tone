@@ -214,14 +214,21 @@ public final class SyncEngine: @unchecked Sendable {
                 start: windowStart.addingTimeInterval(-12 * 3600),
                 end: windowEnd
             )
-            var byNight: [String: [Double]] = [:]
+            var byNight: [String: [SamplePoint]] = [:]
             for sample in samples {
-                byNight[DayKey.nightKey(for: sample.time), default: []].append(sample.value)
+                byNight[DayKey.nightKey(for: sample.time), default: []].append(sample)
             }
-            for (key, values) in byNight where !values.isEmpty {
+            let sampleRetentionCutoff = DayKey.addDays(todayKey, -27)
+            for (key, list) in byNight where !list.isEmpty {
+                let values = list.map(\.value)
                 update(key) {
                     $0.spo2Avg = Stats.mean(values)
                     $0.spo2Min = values.min()
+                    if key >= sampleRetentionCutoff {
+                        $0.spo2Samples = list
+                            .sorted { $0.time < $1.time }
+                            .map { OxygenSample(t: $0.time, percent: $0.value) }
+                    }
                 }
             }
             note("SpO₂", "\(byNight.count) nights")

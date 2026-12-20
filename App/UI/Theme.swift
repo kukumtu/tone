@@ -63,6 +63,46 @@ enum Theme {
         return "Strained"
     }
 
+    /// Higher = more predicted stress.
+    static func stressColor(_ score: Int?) -> Color {
+        guard let score else { return textSecondary }
+        if score < 34 { return green }
+        if score < 67 { return yellow }
+        return red
+    }
+
+    static func stressTitle(_ score: Int?) -> String {
+        guard let score else { return "No data" }
+        if score < 34 { return "Low stress" }
+        if score < 67 { return "Moderate stress" }
+        return "High stress"
+    }
+
+    /// Estimated hypopnea-like events per hour (screening estimate).
+    static func hypopneaColor(_ index: Double?) -> Color {
+        guard let index else { return textSecondary }
+        if index < 5 { return green }
+        if index < 15 { return yellow }
+        if index < 30 { return orange }
+        return red
+    }
+
+    static func hypopneaTitle(_ index: Double?) -> String {
+        guard let index else { return "No data" }
+        if index < 5 { return "Low" }
+        if index < 15 { return "Mild elevation" }
+        if index < 30 { return "Moderate elevation" }
+        return "High elevation"
+    }
+
+    static func hypopneaDetail(_ index: Double?) -> String {
+        guard let index else { return "Needs overnight SpO₂ samples" }
+        if index < 5 { return "Within typical screening range" }
+        if index < 15 { return "Mild breathing-disruption signal" }
+        if index < 30 { return "Moderate breathing-disruption signal" }
+        return "High breathing-disruption signal"
+    }
+
     static func stageColor(_ stage: SleepStage) -> Color {
         switch stage {
         case .awake: return red

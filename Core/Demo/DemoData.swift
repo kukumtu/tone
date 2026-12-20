@@ -175,6 +175,15 @@ public enum DemoData {
                     rng: &rng
                 )
                 record.hrSyncedAt = Date()
+                record.spo2Samples = makeOxygenSamples(
+                    session: session,
+                    baseline: spo2 + 0.2,
+                    priorFactors: priorFactors,
+                    rng: &rng
+                )
+                if let samples = record.spo2Samples, let low = samples.map(\.percent).min() {
+                    record.spo2Min = min(record.spo2Min ?? low, low)
+                }
             }
 
             record.syncedAt = Date()
@@ -262,6 +271,46 @@ public enum DemoData {
             stages: stages,
             isMainSleep: true
         )
+    }
+
+    private static func makeOxygenSamples(
+        session: SleepSession,
+        baseline: Double,
+        priorFactors: Set<JournalFactor>,
+        rng: inout SeededRNG
+    ) -> [OxygenSample] {
+        var dipCount = 0
+        if priorFactors.contains(.sick) { dipCount = 3 }
+        else if priorFactors.contains(.alcohol) || priorFactors.contains(.altitude) { dipCount = 2 }
+        else if rng.next() % 100 < 12 { dipCount = 1 }
+
+        struct Dip { let start: Double; let length: Double; let depth: Double }
+        var dips: [Dip] = []
+        for _ in 0..<dipCount {
+            dips.append(Dip(
+                start: Double.random(in: 0.15...0.82, using: &rng),
+                length: Double.random(in: 0.015...0.035, using: &rng),
+                depth: Double.random(in: 3.2...5.8, using: &rng)
+            ))
+        }
+
+        var samples: [OxygenSample] = []
+        let duration = max(session.end.timeIntervalSince(session.start), 60)
+        var elapsed = 0.0
+        while elapsed <= duration {
+            let progress = elapsed / duration
+            var value = baseline + Double.random(in: -0.45...0.45, using: &rng)
+            for dip in dips where progress >= dip.start && progress <= dip.start + dip.length {
+                let local = (progress - dip.start) / dip.length
+                value -= dip.depth * sin(local * .pi)
+            }
+            samples.append(OxygenSample(
+                t: session.start.addingTimeInterval(elapsed),
+                percent: Stats.clamp(value, 86, 100)
+            ))
+            elapsed += 120
+        }
+        return samples
     }
 
     private static func makeHRSamples(

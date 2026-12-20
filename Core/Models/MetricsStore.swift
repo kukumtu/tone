@@ -9,6 +9,8 @@ public final class MetricsStore {
 
     /// Intraday-HR wird nur für die letzten N Tage aufbewahrt, um die Datei klein zu halten.
     public var hrRetentionDays: Int = 28
+    /// Nächtliche SpO₂-Einzelwerte werden nur für die letzten N Tage aufbewahrt.
+    public var spo2RetentionDays: Int = 28
 
     public init(directory: URL, filename: String = "days.json") {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -95,6 +97,11 @@ public final class MetricsStore {
         let cutoff = DayKey.addDays(DayKey.today(), -hrRetentionDays)
         for (key, var record) in days where key < cutoff && !record.hrSamples.isEmpty {
             record.hrSamples = []
+            days[key] = record
+        }
+        let spo2Cutoff = DayKey.addDays(DayKey.today(), -spo2RetentionDays)
+        for (key, var record) in days where key < spo2Cutoff && record.spo2Samples != nil {
+            record.spo2Samples = nil
             days[key] = record
         }
     }

@@ -20,6 +20,7 @@ struct SleepArchitectureView: View {
                     sleepHero(a)
                     regularityCard(a)
                     gapCard(a)
+                    hypopneaCard(a)
                     stageHRCard(a)
                     stageDistributionCard()
                 } else {
@@ -170,6 +171,104 @@ struct SleepArchitectureView: View {
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     EmptyDataHint(text: "Needs both sleep performance and physiological recovery data.")
+                }
+            }
+        }
+    }
+
+    private func hypopneaCard(_ a: DayAnalysis) -> some View {
+        let index = a.hypopneaIndex
+        let color = Theme.hypopneaColor(index)
+        let samples = (record?.spo2Samples ?? []).sorted { $0.t < $1.t }
+        let threshold = a.hypopneaThreshold
+        let baseline = (threshold ?? 94.0) + 3.0
+        let trend = chartPoints(model.analysisTrend(30) { $0.hypopneaIndex })
+        return SectionCard(
+            "Hypopnea-Like Events / Hour",
+            subtitle: "Estimated breathing disruptions from overnight SpO₂ dips during main sleep. Screening estimate — not a sleep-study diagnosis.",
+            accent: color
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let index {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: min(index / 30.0, 1.0), color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text(String(format: "%.1f", index))
+                                    .font(Theme.display(24, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("EVENTS/HR")
+                                    .font(Theme.label(7, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 98, height: 98)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(Theme.hypopneaTitle(index))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text(Theme.hypopneaDetail(index))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                            HStack(spacing: 6) {
+                                PillBadge(text: "Screening estimate", color: color)
+                                PillBadge(text: a.confidence.label, color: a.lowConfidence ? Theme.orange : Theme.green)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        StatTile(
+                            label: "Disruptions",
+                            value: "\(a.hypopneaEvents)",
+                            sub: "SpO₂ dips ≥ 3%",
+                            color: color,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Monitored sleep",
+                            value: a.hypopneaMonitoredHours.map { String(format: "%.1f h", $0) } ?? "–",
+                            sub: "main sleep",
+                            color: Theme.accent,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Lowest SpO₂",
+                            value: record?.spo2Min.map { String(format: "%.0f%%", $0) } ?? "–",
+                            sub: "overnight min",
+                            color: Theme.orange,
+                            small: true
+                        )
+                    }
+
+                    if samples.count >= 20 {
+                        Text("OVERNIGHT SpO₂")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        SpO2NightChart(
+                            samples: samples,
+                            baseline: baseline,
+                            threshold: threshold,
+                            color: color,
+                            height: 115
+                        )
+                    }
+
+                    if trend.count >= 3 {
+                        Text("30-DAY EVENTS / HOUR")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        LineChartView(points: trend, color: color, height: 95)
+                    }
+
+                    Text("How it works: clusters of SpO₂ samples at least 3 percentage points below the night's typical SpO₂ (90th percentile) during main sleep, counted per hour. True hypopnea detection requires airflow and respiratory-effort sensors, so treat this as a screening signal and discuss persistent elevations with a clinician.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                } else {
+                    EmptyDataHint(text: "Needs overnight SpO₂ samples from the main sleep window (at least 20 samples). Sync oxygen-saturation data for recent days.")
                 }
             }
         }

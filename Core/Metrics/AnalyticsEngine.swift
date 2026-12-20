@@ -186,6 +186,14 @@ public struct DayAnalysis: Sendable {
     public var hrrCapacityPoints: Double? = nil
     public var zoneMinutes: [Double] = Array(repeating: 0, count: 6)
 
+    // Predicted stress & breathing disruptions
+    public var stressPrediction: Int? = nil
+    public var stressComponents: [DebtComponent] = []
+    public var hypopneaIndex: Double? = nil
+    public var hypopneaEvents: Int = 0
+    public var hypopneaMonitoredHours: Double? = nil
+    public var hypopneaThreshold: Double? = nil
+
     // Display helpers
     public var contributors: [ContributorScore] = []
     public var deviations: [DeviationMetric] = []
@@ -741,6 +749,90 @@ public enum AnalyticsEngine {
             }
             out.deviations = deviations
 
+            // Predicted stress level: transparent weighted model from current signals.
+            var stressComponents: [DebtComponent] = []
+            var stressSum = 0.0
+            var stressWeight = 0.0
+            if let load = out.sympatheticLoad {
+                let severity = Stats.clamp(Double(load), 0, 100)
+                stressComponents.append(DebtComponent(
+                    key: "symp", label: "Sympathetic load",
+                    valueText: "\(load) / 100",
+                    detail: "HRV suppression, RHR/respiration/temperature & elevated-HR minutes",
+                    severity: severity
+                ))
+                stressSum += severity * 0.35
+                stressWeight += 0.35
+            }
+            if let index = out.strainIndex {
+                let severity = Stats.clamp(Double(index), 0, 100)
+                stressComponents.append(DebtComponent(
+                    key: "strain", label: "Multi-signal strain",
+                    valueText: "\(index) / 100",
+                    detail: "RHR, respiration and skin-temperature deviation index (50 = baseline)",
+                    severity: severity
+                ))
+                stressSum += severity * 0.20
+                stressWeight += 0.20
+            }
+            if let hrv = contributors.first(where: { $0.key == "hrv" }) {
+                let severity = Stats.clamp(100 - hrv.score, 0, 100)
+                stressComponents.append(DebtComponent(
+                    key: "hrv", label: "HRV suppression",
+                    valueText: hrv.valueText,
+                    detail: "Lower HRV versus baseline raises predicted stress",
+                    severity: severity
+                ))
+                stressSum += severity * 0.15
+                stressWeight += 0.15
+            }
+            if let rhr = contributors.first(where: { $0.key == "rhr" }) {
+                let severity = Stats.clamp(100 - rhr.score, 0, 100)
+                stressComponents.append(DebtComponent(
+                    key: "rhr", label: "Resting HR strain",
+                    valueText: rhr.valueText,
+                    detail: "Higher resting HR versus baseline raises predicted stress",
+                    severity: severity
+                ))
+                stressSum += severity * 0.10
+                stressWeight += 0.10
+            }
+            if let sa = sleepAnalysis, sa.hasData {
+                let debtSeverity = Stats.clamp(sa.debtAfterMinutes / 300.0 * 100, 0, 100)
+                let perfSeverity = 100 - Stats.clamp(sa.performance, 0, 100)
+                let severity = debtSeverity * 0.5 + perfSeverity * 0.5
+                stressComponents.append(DebtComponent(
+                    key: "sleep", label: "Sleep disruption",
+                    valueText: "\(hm(sa.sleptMinutes)) h",
+                    detail: "Sleep debt \(hm(sa.debtAfterMinutes)) h · \(fmt0(sa.performance))% performance",
+                    severity: severity
+                ))
+                stressSum += severity * 0.10
+                stressWeight += 0.10
+            }
+            if let acwr = out.acwr {
+                let severity = Stats.clamp((acwr - 1.0) / 0.5 * 100, 0, 100)
+                stressComponents.append(DebtComponent(
+                    key: "training", label: "Training ramp",
+                    valueText: String(format: "ACWR %.2f", acwr),
+                    detail: "Acute load above ACWR 1.0 adds predicted stress",
+                    severity: severity
+                ))
+                stressSum += severity * 0.10
+                stressWeight += 0.10
+            }
+            if stressWeight > 0 {
+                out.stressComponents = stressComponents.sorted { $0.severity > $1.severity }
+                out.stressPrediction = Int(Stats.clamp(stressSum / stressWeight, 0, 100).rounded())
+            }
+
+            if let breathing = Self.computeHypopnea(record: record) {
+                out.hypopneaIndex = breathing.index
+                out.hypopneaEvents = breathing.events
+                out.hypopneaMonitoredHours = breathing.hours
+                out.hypopneaThreshold = breathing.threshold
+            }
+
             // Composite anomaly flags for early warning & heatmap.
             var flags: [String] = []
             if let rhrZ, rhrZ > 1.0 { flags.append("Resting HR elevated") }
@@ -754,6 +846,8 @@ public enum AnalyticsEngine {
             if out.remHRElevated { flags.append("REM HR elevated") }
             if let acwr = out.acwr, acwr > 1.5 { flags.append("Training load spike") }
             if let debt = out.recoveryDebt, debt >= 67 { flags.append("High recovery debt") }
+            if let stress = out.stressPrediction, stress >= 67 { flags.append("High predicted stress") }
+            if let breathing = out.hypopneaIndex, breathing >= 5 { flags.append("Breathing disruptions elevated") }
             out.anomalyFlags = flags
 
             result[key] = out
@@ -885,6 +979,46 @@ public enum AnalyticsEngine {
         let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
         let minutes = Double((comps.hour ?? 0) * 60 + (comps.minute ?? 0))
         return (minutes + 720).truncatingRemainder(dividingBy: 1440)
+    }
+
+    private struct BreathingResult {
+        let index: Double
+        let events: Int
+        let hours: Double
+        let threshold: Double
+    }
+
+    /// Screening estimate of hypopnea-like breathing disruptions: clusters of
+    /// overnight SpO₂ samples at least 3 percentage points below the night's
+    /// typical (90th percentile) value, counted per hour of main sleep. This is
+    /// NOT a sleep-study hypopnea/APAP diagnosis — true detection requires
+    /// airflow and respiratory-effort sensors.
+    private static func computeHypopnea(record: DayRecord) -> BreathingResult? {
+        guard let session = record.mainSleep,
+              let samples = record.spo2Samples,
+              samples.count >= 20 else { return nil }
+        let inSleep = samples
+            .filter { $0.t >= session.start && $0.t <= session.end }
+            .sorted { $0.t < $1.t }
+        guard inSleep.count >= 20 else { return nil }
+        let hours = session.end.timeIntervalSince(session.start) / 3600
+        guard hours >= 1 else { return nil }
+        let values = inSleep.map(\.percent)
+        let baseline = Stats.percentile(values, 0.9) ?? Stats.mean(values)
+        let threshold = baseline - 3.0
+        let lowTimes = inSleep.filter { $0.percent <= threshold }.map(\.t)
+        var events = 0
+        var lastLow: Date?
+        for t in lowTimes {
+            if let last = lastLow, t.timeIntervalSince(last) <= 5 * 60 {
+                lastLow = t
+            } else {
+                events += 1
+                lastLow = t
+            }
+        }
+        let index = Double(events) / hours
+        return BreathingResult(index: index, events: events, hours: hours, threshold: threshold)
     }
 
     private static func computeNight(record: DayRecord) -> NightRaw {

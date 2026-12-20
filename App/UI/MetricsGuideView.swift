@@ -86,6 +86,11 @@ private enum GuideContent {
                     "Higher than your baseline: More vagal tone — body is in recovery mode.\n\nLower than your baseline: Sympathetic dominance — body is stressed, under-recovered, or fighting something.\n\nThese are custom indicators, not clinical measurements — read them as trends against your own normal."
                 ),
                 GuideEntry(
+                    "Stress level prediction (0–100)",
+                    "What it’s saying: “How stressed does my data predict I am today?” Tone weights your sympathetic load, multi-signal strain index, HRV suppression, resting-HR strain, sleep disruption and training ramp into a predicted daily stress score. Missing signals are skipped and the remaining weights renormalise.",
+                    "Low (green, below 34): Predicted stress is low — signals look calm and recovery is keeping up.\n\nModerate (yellow, 34–66): Mixed stress load — watch sleep, intensity and recovery.\n\nHigh (red, 67+): Multiple stress drivers are stacking up — ease off and prioritise recovery.\n\nThis is a model estimate from your data, not a clinical stress measurement, and is less reliable when confidence is low."
+                ),
+                GuideEntry(
                     "z-scores",
                     "What it’s saying: “How far is today from my own 30-day normal, in standard deviations?”",
                     "Near 0: Typical day for you.\n\n±1: Noticeably off your norm.\n\n±2 or more: Unusual — worth paying attention to.\n\nSign matters: for RHR, respiration and skin temperature, + = above baseline; for HRV, − = below baseline (bad), + = above baseline (good)."
@@ -119,6 +124,18 @@ private enum GuideContent {
                     "Overnight HR recovery",
                     "What it’s saying: “How quickly did my heart rate settle after falling asleep?”",
                     "Larger onset drop: Faster cardiovascular settling — good.\n\nSmaller drop, or flat/positive slope: Slower settling — body stayed activated.\n\nPre-wake HR: Lower is usually better (context depends on sleep stages).\n\nCompare against your 30-day average drop, and look for multi-night downward trends."
+                )
+            ]
+        ),
+        GuideSection(
+            title: "Sleep & Breathing",
+            summary: "Overnight breathing-disruption screening during main sleep.",
+            accent: Theme.purple,
+            entries: [
+                GuideEntry(
+                    "Hypopnea-like events / hour (events/hr)",
+                    "What it’s saying: “How often did my oxygen level dip during sleep?” Tone counts clusters of overnight SpO₂ samples at least 3 percentage points below the night’s typical SpO₂ (90th percentile) during main sleep, then divides by hours of main sleep. This is a screening estimate modeled from wearable SpO₂ data — true hypopnea detection requires airflow and respiratory-effort sensors in a sleep study.",
+                    "Below 5/hr: Low — within typical screening range.\n\n5–14.9/hr: Mild elevation — worth watching across nights.\n\n15–29.9/hr: Moderate elevation — consider discussing with a clinician if persistent.\n\n30+/hr: High elevation — seek clinical advice.\n\nThe card also shows disruption count, monitored sleep hours, lowest SpO₂ and the overnight SpO₂ trace with the dip threshold marked. Needs overnight SpO₂ samples (at least 20) from the main sleep window; this is not a diagnosis."
                 )
             ]
         )

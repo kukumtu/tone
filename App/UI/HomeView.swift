@@ -229,7 +229,41 @@ struct HomeView: View {
                 )
             }
             .buttonStyle(.plain)
+
+            NavigationLink { ANSBalanceView() } label: {
+                MetricTile(
+                    title: "Stress Level",
+                    value: analysis?.stressPrediction.map { "\($0)" } ?? "–",
+                    unit: "/100",
+                    sub: stressSub,
+                    color: Theme.stressColor(analysis?.stressPrediction),
+                    icon: "bolt.heart"
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink { SleepArchitectureView() } label: {
+                MetricTile(
+                    title: "Breathing /hr",
+                    value: analysis?.hypopneaIndex.map { String(format: "%.1f", $0) } ?? "–",
+                    unit: "events/hr",
+                    sub: hypopneaSub,
+                    color: Theme.hypopneaColor(analysis?.hypopneaIndex),
+                    icon: "lungs.fill"
+                )
+            }
+            .buttonStyle(.plain)
         }
+    }
+
+    private var stressSub: String {
+        guard let score = analysis?.stressPrediction else { return "No data" }
+        return Theme.stressTitle(score)
+    }
+
+    private var hypopneaSub: String {
+        guard let index = analysis?.hypopneaIndex else { return "Needs SpO₂" }
+        return Theme.hypopneaTitle(index)
     }
 
     private var ansTileSub: String {

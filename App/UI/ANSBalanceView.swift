@@ -14,6 +14,7 @@ struct ANSBalanceView: View {
                 if let a = analysis {
                     ratioCard(a)
                     rsaCard(a)
+                    stressCard(a)
                     recoveryCard(a)
                     strainCard(a)
                     illnessCard(a)
@@ -110,6 +111,100 @@ struct ANSBalanceView: View {
                 }
             } else {
                 EmptyDataHint(text: "Needs HRV and respiratory rate for this day.")
+            }
+        }
+    }
+
+    // MARK: Predicted stress level
+
+    private func stressCard(_ a: DayAnalysis) -> some View {
+        let score = a.stressPrediction
+        let color = Theme.stressColor(score)
+        let trend = chartPoints(model.analysisTrend(30) { $0.stressPrediction.map(Double.init) })
+        let confColor: Color = a.confidence == .high ? Theme.green : (a.confidence == .moderate ? Theme.yellow : Theme.orange)
+        return SectionCard(
+            "Stress Level Prediction",
+            subtitle: "Predicted daily stress load (0–100, higher = more stress) modeled from your HRV, resting HR, respiration, sleep and training data.",
+            accent: color
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let score {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: Double(score) / 100, color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text("\(score)")
+                                    .font(Theme.display(27, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("STRESS")
+                                    .font(Theme.label(8, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 98, height: 98)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(Theme.stressTitle(score))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("Low < 34 · Moderate 34–66 · High ≥ 67")
+                                .font(Theme.label(10, .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                            PillBadge(text: a.confidence.label, color: confColor)
+                            if a.lowConfidence {
+                                Text("Provisional — needs 7+ HRV nights")
+                                    .font(Theme.label(9, .semibold))
+                                    .foregroundStyle(Theme.orange)
+                            }
+                        }
+                    }
+
+                    if !a.stressComponents.isEmpty {
+                        Text("TOP DRIVERS")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        VStack(spacing: 9) {
+                            ForEach(Array(a.stressComponents.prefix(4))) { component in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(component.label)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(Theme.textPrimary)
+                                        Spacer()
+                                        Text(component.valueText)
+                                            .font(Theme.display(13, .bold))
+                                            .monospacedDigit()
+                                            .foregroundStyle(Theme.textSecondary)
+                                        Text("\(Int(component.severity.rounded()))%")
+                                            .font(Theme.display(13, .bold))
+                                            .monospacedDigit()
+                                            .foregroundStyle(Theme.stressColor(Int(component.severity.rounded())))
+                                            .frame(width: 38, alignment: .trailing)
+                                    }
+                                    MiniProgressBar(value: component.severity, color: Theme.stressColor(Int(component.severity.rounded())), height: 7)
+                                    Text(component.detail)
+                                        .font(Theme.label(9, .semibold))
+                                        .foregroundStyle(Theme.textTertiary)
+                                }
+                            }
+                        }
+                    }
+
+                    if trend.count >= 3 {
+                        Text("30-DAY PREDICTED STRESS")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        LineChartView(points: trend, color: color, height: 105)
+                    }
+
+                    Text("Model estimate only: weighted mix of sympathetic load, multi-signal strain, HRV suppression, resting-HR strain, sleep disruption and training ramp. It is not a clinical stress measurement.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                } else {
+                    EmptyDataHint(text: "Needs at least one nocturnal signal or training-load signal to predict stress for this day.")
+                }
             }
         }
     }

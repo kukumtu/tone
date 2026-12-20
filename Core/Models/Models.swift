@@ -104,6 +104,17 @@ public struct HRSample: Codable, Hashable, Sendable {
     }
 }
 
+/// Nächtlicher SpO₂-Einzelwert (für die Atemaussetzungs-/Hypopnoe-Schätzung).
+public struct OxygenSample: Codable, Hashable, Sendable {
+    public var t: Date
+    public var percent: Double
+
+    public init(t: Date, percent: Double) {
+        self.t = t
+        self.percent = percent
+    }
+}
+
 // MARK: - Workouts
 
 public struct Workout: Codable, Hashable, Sendable {
@@ -198,6 +209,8 @@ public struct DayRecord: Codable, Sendable {
     public var respiratoryRate: Double?   // Atemzüge/min
     public var spo2Avg: Double?           // %
     public var spo2Min: Double?           // %
+    /// Nächtliche SpO₂-Einzelwerte der letzten Nächte (optional für Kompatibilität).
+    public var spo2Samples: [OxygenSample]?
     public var bodyTemp: Double?          // °C (Haut-/Körpertemperatur der Nacht)
     /// Cardio-Fitness / VO₂max (ml/kg/min) — von Google Health gemessener
     /// Tageswert (daily-vo2-max), falls verfügbar.
@@ -220,6 +233,7 @@ public struct DayRecord: Codable, Sendable {
         self.sleepSessions = []
         self.workouts = []
         self.hrSamples = []
+        self.spo2Samples = nil
     }
 
     /// Hauptschlaf = als solcher markierte Session, sonst die längste.
