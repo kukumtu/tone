@@ -72,6 +72,11 @@ private enum GuideContent {
                     "Strain index (0–100, ANS screen)",
                     "What it’s saying: “Are my overnight stress signals drifting unfavourably?”",
                     "50: Exactly at your baseline.\n\nAbove 50: Combined resting HR, respiration and skin temperature are drifting unfavourably.\n\nCalm (below 34) / Elevated (34–66) / Strained (67+). A multi-signal strain index, not a clinical stress score."
+                ),
+                GuideEntry(
+                    "Strain Score (0–21) & Daily Strain Target",
+                    "What it’s saying: “How much cardiovascular and muscular load did my body take on today, and how much is appropriate?” Strain sums your weighted time in heart-rate-reserve zones across the whole day (not just workout intensity) and maps it onto a 0–21 scale. The Daily Strain Target recommends a range (±2 points) around a readiness-based target.",
+                    "Lower strain = lighter day; higher strain = heavier whole-day load. In target range (green): your day’s load matches what today’s readiness can absorb. Below target (blue): a lighter day — fine on recovery days. Above target (red): load is outpacing recovery — consider an easier day.\n\nThe target range rises with good readiness and narrows/lowers when recovery is poor. It is an estimate, not a clinical measurement."
                 )
             ]
         ),
@@ -133,9 +138,31 @@ private enum GuideContent {
             accent: Theme.purple,
             entries: [
                 GuideEntry(
+                    "Sleep Planner",
+                    "What it’s saying: “How much sleep do I need, and when should I go to bed?” Sleep Planner projects tonight’s need from your base sleep goal, current sleep debt and today’s strain, then subtracts that from your habitual wake time from the last 7 nights.",
+                    "Recommended bedtime: the time to get into bed to meet the projected need with your usual wake time. Projected need: base sleep need + 30% of debt + strain boost. Habitual wake: average of recent wake times. Current sleep debt: accumulated shortfall, repaid slowly by oversleeping.\n\nYour base sleep goal can be changed in Settings → Base sleep need."
+                ),
+                GuideEntry(
                     "Hypopnea-like events / hour (events/hr)",
                     "What it’s saying: “How often did my oxygen level dip during sleep?” Tone counts clusters of overnight SpO₂ samples at least 3 percentage points below the night’s typical SpO₂ (90th percentile) during main sleep, then divides by hours of main sleep. This is a screening estimate modeled from wearable SpO₂ data — true hypopnea detection requires airflow and respiratory-effort sensors in a sleep study.",
                     "Below 5/hr: Low — within typical screening range.\n\n5–14.9/hr: Mild elevation — worth watching across nights.\n\n15–29.9/hr: Moderate elevation — consider discussing with a clinician if persistent.\n\n30+/hr: High elevation — seek clinical advice.\n\nThe card also shows disruption count, monitored sleep hours, lowest SpO₂ and the overnight SpO₂ trace with the dip threshold marked. Needs overnight SpO₂ samples (at least 20) from the main sleep window; this is not a diagnosis."
+                )
+            ]
+        ),
+        GuideSection(
+            title: "Healthspan & Pace of Aging",
+            summary: "Weekly biological-age-style estimate from nine health metrics.",
+            accent: Theme.teal,
+            entries: [
+                GuideEntry(
+                    "Healthspan Age (years)",
+                    "What it’s saying: “How old does my body look physiologically?” A WHOOP-Age-style estimate built from nine metrics: VO₂max (core fitness age), HRV (core HRV age), resting HR, sleep performance, sleep regularity, activity/steps, respiration, SpO₂ and overnight temperature stability. Core ages are weighted VO₂max 65% / HRV 35%, then capped adjustments from the other metrics are added (total adjustment capped ±8 years).",
+                    "Lower than your chronological age = estimated to be physiologically younger; higher = older. Computed from your own 30-day data. Missing metrics are skipped. It is a custom estimate, not a clinical biological-age test."
+                ),
+                GuideEntry(
+                    "Pace of Aging (ratio)",
+                    "What it’s saying: “Am I estimated to be aging faster or slower than calendar time?” Pace = Healthspan Age ÷ chronological age.",
+                    "Below 1.00×: aging slower than calendar time (for example 0.95× = about 5% slower). Around 1.00×: typical pace. Above 1.00×: estimated to be aging faster.\n\nUpdated weekly: one snapshot per completed Monday–Sunday week, with a weekly trend chart. Ask a clinician about persistent changes."
                 )
             ]
         )

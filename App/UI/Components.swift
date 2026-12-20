@@ -175,6 +175,7 @@ struct StatTile: View {
     let value: String
     var sub: String? = nil
     var color: Color = Theme.textPrimary
+    var small: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -185,7 +186,7 @@ struct StatTile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(value)
-                .font(Theme.display(23, .heavy))
+                .font(Theme.display(small ? 19 : 23, .heavy))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

@@ -253,7 +253,59 @@ struct HomeView: View {
                 )
             }
             .buttonStyle(.plain)
+
+            NavigationLink { TrainingRecoveryView() } label: {
+                MetricTile(
+                    title: "Daily Strain",
+                    value: model.strain(for: dayKey).map { String(format: "%.1f", $0.strain) } ?? "–",
+                    unit: "of 21",
+                    sub: strainSub,
+                    color: strainColor,
+                    icon: "flame.fill"
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink { HealthspanView() } label: {
+                MetricTile(
+                    title: "Healthspan",
+                    value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f", $0) } ?? "–",
+                    unit: "yrs",
+                    sub: healthspanSub,
+                    color: healthspanColor,
+                    icon: "heart.text.square.fill"
+                )
+            }
+            .buttonStyle(.plain)
         }
+    }
+
+    private var strainColor: Color {
+        guard let strain = model.strain(for: dayKey)?.strain, let readiness = analysis?.readiness else { return Theme.textSecondary }
+        let range = StrainEngine.targetStrainRange(forRecovery: readiness)
+        if strain < range.lowerBound { return Theme.accent }
+        if strain > range.upperBound { return Theme.red }
+        return Theme.green
+    }
+
+    private var strainSub: String {
+        guard let readiness = analysis?.readiness else { return "Needs readiness" }
+        let range = StrainEngine.targetStrainRange(forRecovery: readiness)
+        return String(format: "Target %.1f–%.1f", range.lowerBound, range.upperBound)
+    }
+
+    private var healthspanSub: String {
+        guard let latest = model.healthspanLatest, let pace = latest.paceOfAging else { return "Needs more data" }
+        let pct = (pace - 1) * 100
+        if abs(pct) < 1.0 { return "Typical pace" }
+        return pct < 0 ? String(format: "Aging %.0f%% slower", abs(pct)) : String(format: "Aging %.0f%% faster", pct)
+    }
+
+    private var healthspanColor: Color {
+        guard let latest = model.healthspanLatest, let pace = latest.paceOfAging else { return Theme.textSecondary }
+        if pace <= 0.97 { return Theme.green }
+        if pace <= 1.03 { return Theme.teal }
+        return Theme.red
     }
 
     private var stressSub: String {

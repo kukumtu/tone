@@ -71,6 +71,12 @@ public enum StrainEngine {
         Stats.clamp(0.2 * Double(recovery), 3, 18.5)
     }
 
+    /// Recommended daily strain range around the target (±2 points, 0–21).
+    public static func targetStrainRange(forRecovery recovery: Int) -> ClosedRange<Double> {
+        let center = targetStrain(forRecovery: recovery)
+        return max(0, center - 2.0)...min(21, center + 2.0)
+    }
+
     public static func zoneIndex(for fraction: Double) -> Int? {
         var index: Int?
         for (i, bound) in zoneLowerBounds.enumerated() where fraction >= bound {

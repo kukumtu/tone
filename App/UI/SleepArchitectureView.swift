@@ -18,6 +18,7 @@ struct SleepArchitectureView: View {
                 SelectedDayBar()
                 if let a = analysis {
                     sleepHero(a)
+                    sleepPlannerCard()
                     regularityCard(a)
                     gapCard(a)
                     hypopneaCard(a)
@@ -64,6 +65,84 @@ struct SleepArchitectureView: View {
                 }
                 if let main = record?.mainSleep, !main.stages.isEmpty {
                     StageDistributionBar(stageMinutes: main.stageMinutes)
+                }
+            }
+        }
+    }
+
+    private func sleepPlannerCard() -> some View {
+        let planner = model.bedtimePlanner
+        let purple = Theme.purple
+        return SectionCard(
+            "Sleep Planner",
+            subtitle: "Required sleep duration and bedtime recommendation from your recent wake habits, current sleep debt, today's strain and your sleep goal.",
+            accent: purple
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let planner {
+                    HStack(spacing: 16) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Recommended bedtime")
+                                .font(Theme.label(10, .heavy))
+                                .kerning(1.0)
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(planner.recommendedBedtimeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–")
+                                .font(Theme.display(42, .black))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textPrimary)
+                            if let wake = planner.habitualWakeMinutes {
+                                Text("Habitual wake \(Fmt.clockFromMinutes(wake))")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(purple)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("Projected need")
+                                .font(Theme.label(10, .heavy))
+                                .kerning(1.0)
+                                .foregroundStyle(Theme.textSecondary)
+                            Text("\(Fmt.hm(planner.projectedNeedMinutes)) h")
+                                .font(Theme.display(28, .heavy))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.teal)
+                            Text("Goal \(Fmt.hm(model.baseSleepNeedMinutes)) h")
+                                .font(Theme.label(10, .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        StatTile(
+                            label: "Projected need",
+                            value: "\(Fmt.hm(planner.projectedNeedMinutes)) h",
+                            sub: "base + debt + strain",
+                            color: Theme.teal,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Current sleep debt",
+                            value: "\(Fmt.hm(planner.debtMinutes)) h",
+                            sub: "repayment budget",
+                            color: planner.debtMinutes >= 60 ? Theme.yellow : Theme.green,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Habitual wake",
+                            value: planner.habitualWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–",
+                            sub: "last 7 nights",
+                            color: Theme.purple,
+                            small: true
+                        )
+                    }
+
+                    Text(planner.recommendedBedtimeMinutes != nil
+                         ? "Aim for \(Fmt.hm(planner.projectedNeedMinutes)) h of sleep. With your usual wake time, be in bed by \(Fmt.clockFromMinutes(planner.recommendedBedtimeMinutes ?? 0)) to meet your goal. Base sleep need can be changed in Settings."
+                         : "Keep logging a few nights with sleep timing to calculate a recommended bedtime. Projected need and sleep debt are already available.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    EmptyDataHint(text: "Needs sleep timing data from at least one recent night. Sync sleep or log a night to plan tomorrow's sleep.")
                 }
             }
         }

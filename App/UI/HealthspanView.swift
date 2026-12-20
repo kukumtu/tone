@@ -1,0 +1,246 @@
+import SwiftUI
+
+struct HealthspanView: View {
+    @Environment(AppModel.self) private var model
+
+    private var latest: HealthspanResult? { model.healthspanLatest }
+
+    private var paceColor: Color {
+        guard let pace = latest?.paceOfAging else { return Theme.textSecondary }
+        if pace <= 0.97 { return Theme.green }
+        if pace <= 1.03 { return Theme.teal }
+        return Theme.red
+    }
+
+    private var paceTitle: String {
+        guard let pace = latest?.paceOfAging else { return "No data" }
+        let pct = (pace - 1) * 100
+        if abs(pct) < 1.0 { return "Typical pace" }
+        return pct < 0 ? String(format: "Aging %.0f%% slower", abs(pct)) : String(format: "Aging %.0f%% faster", pct)
+    }
+
+    private var trendPoints: [ChartPoint] {
+        model.healthspanTrend.compactMap { result in
+            guard let age = result.healthspanAge else { return nil }
+            return ChartPoint(key: result.dateKey, value: age)
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if let latest {
+                    heroCard(latest)
+                    paceCard(latest)
+                    metricsCard(latest)
+                    weeklyTrendCard(latest)
+                } else {
+                    SectionCard("Healthspan", accent: Theme.teal) {
+                        EmptyDataHint(text: "Healthspan needs a little more health data — sync Google Health or load demo data first.")
+                    }
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.top, 8)
+            .padding(.bottom, 26)
+        }
+        .toneScreen()
+        .navigationTitle("Healthspan")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func heroCard(_ result: HealthspanResult) -> some View {
+        let color = paceColor
+        let delta = result.deltaYears
+        return HeroCard(accent: color) {
+            VStack(spacing: 14) {
+                HStack {
+                    Text("HEALTHSPAN AGE")
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.7)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    PillBadge(
+                        text: model.healthspanIsWeeklySnapshot ? "Weekly snapshot" : "Provisional",
+                        color: model.healthspanIsWeeklySnapshot ? Theme.green : Theme.yellow
+                    )
+                }
+
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(result.healthspanAge.map { String(format: "%.1f", $0) } ?? "–")
+                                .font(Theme.display(58, .black))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("yrs")
+                                .font(Theme.label(12, .bold))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Text("Chronological age \(result.chronoAge)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        if let delta {
+                            HStack(spacing: 6) {
+                                PillBadge(
+                                    text: String(format: "%+.1f yrs", delta),
+                                    color: delta <= 0 ? Theme.green : Theme.red
+                                )
+                                Text(delta <= 0 ? "younger than your age" : "older than your age")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .padding(.top, 2)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text("PACE OF AGING")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.0)
+                            .foregroundStyle(Theme.textSecondary)
+                        Text(result.paceOfAging.map { String(format: "%.2f×", $0) } ?? "–")
+                            .font(Theme.display(34, .black))
+                            .monospacedDigit()
+                            .foregroundStyle(color)
+                        Text(paceTitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(color)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.teal)
+                    Text(model.healthspanIsWeeklySnapshot
+                         ? "Updated weekly · latest completed week ending \(Fmt.dayTitle(result.dateKey))"
+                         : "Provisional estimate from available data · updates weekly once a full week is available")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func paceCard(_ result: HealthspanResult) -> some View {
+        let color = paceColor
+        return SectionCard(
+            "Pace of Aging",
+            subtitle: "Healthspan age ÷ chronological age. Below 1.00× means your body is estimated to be aging slower than calendar time; above 1.00× means faster.",
+            accent: color
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    StatTile(
+                        label: "Healthspan age",
+                        value: result.healthspanAge.map { String(format: "%.1f", $0) } ?? "–",
+                        sub: "years",
+                        color: Theme.teal
+                    )
+                    StatTile(
+                        label: "Chronological age",
+                        value: "\(result.chronoAge)",
+                        sub: "years",
+                        color: Theme.accent
+                    )
+                    StatTile(
+                        label: "Pace",
+                        value: result.paceOfAging.map { String(format: "%.2f×", $0) } ?? "–",
+                        sub: paceTitle,
+                        color: color
+                    )
+                }
+                if let pct = result.pacePercent {
+                    HStack(spacing: 8) {
+                        Image(systemName: pct <= 0 ? "arrow.down.right.circle.fill" : "arrow.up.right.circle.fill")
+                            .foregroundStyle(color)
+                        Text("Estimated \(pct <= 0 ? "slower" : "faster") \(String(format: "%.0f", abs(pct)))% than chronological pace.")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Text("Pace of Aging is a relative estimate, not a prediction of lifespan. It moves as your 30-day health metrics change and is refreshed from completed weeks.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+    }
+
+    private func metricsCard(_ result: HealthspanResult) -> some View {
+        SectionCard(
+            "9 Health Metrics",
+            subtitle: "\(result.metricsUsed) of \(HealthspanEngine.totalMetrics) metrics available in this weekly snapshot. Each shows its signed contribution in years versus your chronological age.",
+            accent: Theme.teal
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(result.components) { component in
+                    let delta = component.deltaYears
+                    let deltaColor: Color = delta <= -0.2 ? Theme.green : (delta >= 0.2 ? Theme.red : Theme.yellow)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 7) {
+                            Text(component.label)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            if component.kind == .equivalent {
+                                PillBadge(text: "Core age", color: Theme.teal)
+                            }
+                            Spacer()
+                            Text(component.valueText)
+                                .font(Theme.display(14, .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(String(format: "%+.1f yrs", delta))
+                                .font(Theme.display(14, .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(deltaColor)
+                                .frame(width: 64, alignment: .trailing)
+                        }
+                        Text(component.detail)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    if component.id != result.components.last?.id {
+                        Rectangle().fill(Theme.hairline.opacity(0.8)).frame(height: 1)
+                    }
+                }
+                if result.calibrating {
+                    Text("Still calibrating — Healthspan is most stable with 14+ days of valid recovery data and 7+ HRV nights.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.orange)
+                }
+                Text("Metrics: VO₂max, HRV, resting HR, sleep performance, sleep regularity, activity, respiration, SpO₂ and overnight temperature stability. This is a custom estimate similar in spirit to WHOOP Age, not a clinical biological-age test.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+    }
+
+    private func weeklyTrendCard(_ result: HealthspanResult) -> some View {
+        let points = trendPoints
+        let baseline = Baseline(mean: Double(result.chronoAge), sd: 0.4, count: 30)
+        return SectionCard(
+            "Weekly Trend",
+            subtitle: "One Healthspan Age snapshot per completed Monday–Sunday week. Dashed line marks your chronological age.",
+            accent: Theme.purple
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                if points.count >= 2 {
+                    LineChartView(points: points, color: Theme.teal, baseline: baseline, height: 150)
+                } else {
+                    EmptyDataHint(text: "At least two weekly snapshots are needed for a trend. Keep syncing — a new snapshot is added each week.")
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.purple)
+                    Text("Refreshes automatically each week. Ask your clinician about persistent changes in Healthspan Age or Pace of Aging.")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+}

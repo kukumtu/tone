@@ -102,6 +102,10 @@ final class AppModel {
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
     private(set) var analyses: [String: DayAnalysis] = [:]
+    private(set) var healthspanSnapshots: [String: HealthspanResult] = [:]
+    private(set) var healthspanTrend: [HealthspanResult] = []
+    private(set) var healthspanLatest: HealthspanResult?
+    private(set) var healthspanIsWeeklySnapshot = false
     private(set) var journalEntries: [String: JournalEntry] = [:]
     private(set) var journalImpacts: [JournalMetricImpact] = []
 
@@ -202,6 +206,26 @@ final class AppModel {
         return Stats.mean(values)
     }
 
+    /// Sleep Planner for the selected day: projected need, habitual wake time
+    /// and recommended bedtime from sleep debt, strain and recent wake times.
+    var bedtimePlanner: BedtimeRecommendation? {
+        guard hasData else { return nil }
+        let key = selectedDayKey
+        let debt = sleepAnalyses[key]?.debtAfterMinutes
+            ?? store.sortedKeys.last.flatMap { sleepAnalyses[$0]?.debtAfterMinutes }
+            ?? 0
+        let strainToday = strainResults[key]?.strain ?? 0
+        let recentWakes = store.chronological(upTo: key, count: 7)
+            .compactMap { sleepAnalyses[$0.date]?.wakeTime }
+        guard !recentWakes.isEmpty else { return nil }
+        return SleepEngine.bedtimeRecommendation(
+            currentDebtMinutes: debt,
+            strainToday: strainToday,
+            recentWakeTimes: recentWakes,
+            config: sleepConfig
+        )
+    }
+
     // MARK: - Journal
 
     func journalEntry(for key: String) -> JournalEntry {
@@ -259,6 +283,7 @@ final class AppModel {
             maxHR: strainConfig.maxHR
         )
         recomputeJournalInsights()
+        recomputeHealthspan()
 
         if store.days[selectedDayKey] == nil, selectedDayKey != todayKey, let last = store.sortedKeys.last {
             selectedDayKey = last
@@ -273,6 +298,60 @@ final class AppModel {
             sleepPerformance: sleepAnalyses[todayKey]?.hasData == true ? sleepAnalyses[todayKey]?.performance : nil,
             strain: strainResults[todayKey]?.strain
         )
+    }
+
+    /// Healthspan updates weekly: one snapshot per completed Monday–Sunday week,
+    /// computed from that week's latest day and a trailing 30-day window. Falls
+    /// back to a provisional snapshot when no full week is available yet.
+    private func recomputeHealthspan() {
+        let keys = store.sortedKeys
+        guard !keys.isEmpty else {
+            healthspanSnapshots = [:]
+            healthspanTrend = []
+            healthspanLatest = nil
+            healthspanIsWeeklySnapshot = false
+            return
+        }
+        let today = DayKey.today()
+        var weekLatest: [String: String] = [:]
+        for key in keys {
+            guard let date = DayKey.date(from: key) else { continue }
+            let weekday = Calendar.current.component(.weekday, from: date)
+            let daysSinceMonday = (weekday + 5) % 7
+            let monday = DayKey.addDays(key, -daysSinceMonday)
+            let sunday = DayKey.addDays(monday, 6)
+            if sunday < today {
+                weekLatest[sunday] = key
+            }
+        }
+        var snapshots: [String: HealthspanResult] = [:]
+        for (sunday, lastKey) in weekLatest {
+            let window = store.chronological(upTo: lastKey, count: 30)
+            snapshots[sunday] = HealthspanEngine.compute(
+                dateKey: sunday,
+                chronoAge: age,
+                sex: sex,
+                records: window,
+                analyses: analyses
+            )
+        }
+        let hadCompletedWeek = !snapshots.isEmpty
+        if snapshots.isEmpty {
+            let endKey = store.days[today] != nil ? today : (keys.last ?? today)
+            let window = store.chronological(upTo: endKey, count: 30)
+            snapshots[endKey] = HealthspanEngine.compute(
+                dateKey: endKey,
+                chronoAge: age,
+                sex: sex,
+                records: window,
+                analyses: analyses
+            )
+        }
+        healthspanSnapshots = snapshots
+        healthspanIsWeeklySnapshot = hadCompletedWeek
+        let sorted = snapshots.keys.sorted()
+        healthspanTrend = sorted.compactMap { snapshots[$0] }
+        healthspanLatest = sorted.last.flatMap { snapshots[$0] }
     }
 
     // MARK: - Actions
