@@ -164,7 +164,9 @@ public struct DayAnalysis: Sendable {
     public var hrRecoveryDrop: Double? = nil
     public var hrRecoveryDropBaseline: Double? = nil
     public var overnightHRSlope: Double? = nil
+    public var overnightHRSlopeBaseline: Double? = nil
     public var preWakeHR: Double? = nil
+    public var preWakeHRBaseline: Double? = nil
 
     // Sleep
     public var sleepPerformance: Double? = nil
@@ -645,6 +647,10 @@ public enum AnalyticsEngine {
             out.preWakeHR = rawNight?.preWake
             let priorDrops = history.compactMap { nights[$0.date]?.drop }
             out.hrRecoveryDropBaseline = Stats.baseline(Array(priorDrops.suffix(baselineWindowDays)))?.mean
+            let priorPreWakes = history.compactMap { nights[$0.date]?.preWake }
+            out.preWakeHRBaseline = Stats.baseline(Array(priorPreWakes.suffix(baselineWindowDays)))?.mean
+            let priorSlopes = history.compactMap { nights[$0.date]?.slope }
+            out.overnightHRSlopeBaseline = Stats.baseline(Array(priorSlopes.suffix(baselineWindowDays)))?.mean
 
             // Cardio trends.
             let r7Keys = DayKey.keys(from: DayKey.addDays(key, -6), to: key)

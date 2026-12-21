@@ -212,44 +212,91 @@ struct ANSBalanceView: View {
     // MARK: Overnight HR recovery
 
     private func recoveryCard(_ a: DayAnalysis) -> some View {
-        let dropSeries = chartPoints(model.analysisTrend(30) { $0.hrRecoveryDrop })
-        return SectionCard("Overnight HR Recovery", subtitle: "How quickly heart rate drops after sleep onset and where it sits before waking.", accent: Theme.accent) {
+        return SectionCard("Overnight HR Recovery", subtitle: "How quickly heart rate drops after sleep onset and where it sits before waking — each compared with your 30-day average.", accent: Theme.accent) {
             VStack(alignment: .leading, spacing: 12) {
-                if let drop = a.hrRecoveryDrop {
-                    HStack(spacing: 8) {
-                        StatTile(
-                            label: "Onset drop",
-                            value: String(format: "%.1f", drop),
-                            sub: "bpm pre-sleep → early sleep",
-                            color: Theme.teal
-                        )
-                        StatTile(
-                            label: "Pre-wake HR",
-                            value: a.preWakeHR.map { "\(Int($0.rounded()))" } ?? "–",
-                            sub: "bpm last hour",
-                            color: Theme.accent
-                        )
-                        StatTile(
-                            label: "Slope",
-                            value: a.overnightHRSlope.map { String(format: "%+.1f", $0) } ?? "–",
-                            sub: "bpm/hour first 90m",
-                            color: a.overnightHRSlope.map { $0 < 0 ? Theme.green : Theme.yellow } ?? Theme.textSecondary
-                        )
-                    }
-                    if let base = a.hrRecoveryDropBaseline {
-                        InfoRow(
-                            label: "30-day average drop",
-                            value: String(format: "%.1f bpm", base),
-                            color: Theme.textSecondary,
-                            detail: drop >= base ? "At or above your usual overnight recovery" : "Below your usual overnight recovery"
-                        )
-                    }
-                    if dropSeries.count >= 3 {
-                        LineChartView(points: dropSeries, color: Theme.teal, height: 120)
-                    }
+                if a.hrRecoveryDrop != nil || a.preWakeHR != nil || a.overnightHRSlope != nil {
+                    recoveryComparisonRow(
+                        label: "Onset drop",
+                        detail: "bpm pre-sleep → early sleep · higher is better",
+                        value: a.hrRecoveryDrop,
+                        baseline: a.hrRecoveryDropBaseline,
+                        unit: "bpm",
+                        digits: 1,
+                        higherIsBetter: true
+                    )
+                    Divider().overlay(Theme.hairline.opacity(0.8))
+                    recoveryComparisonRow(
+                        label: "Pre-wake HR",
+                        detail: "bpm last hour of sleep · lower is better",
+                        value: a.preWakeHR,
+                        baseline: a.preWakeHRBaseline,
+                        unit: "bpm",
+                        digits: 0,
+                        higherIsBetter: false
+                    )
+                    Divider().overlay(Theme.hairline.opacity(0.8))
+                    recoveryComparisonRow(
+                        label: "Slope",
+                        detail: "bpm/hour first 90m after onset · lower is better",
+                        value: a.overnightHRSlope,
+                        baseline: a.overnightHRSlopeBaseline,
+                        unit: "bpm/h",
+                        digits: 1,
+                        higherIsBetter: false
+                    )
                 } else {
                     EmptyDataHint(text: "Needs overnight heart-rate samples from the main sleep window. Sync intraday HR for recent days.")
                 }
+            }
+        }
+    }
+
+    private func recoveryComparisonRow(
+        label: String,
+        detail: String,
+        value: Double?,
+        baseline: Double?,
+        unit: String,
+        digits: Int,
+        higherIsBetter: Bool
+    ) -> some View {
+        let delta = value.flatMap { v in baseline.map { v - $0 } }
+        let isGood = delta.map { higherIsBetter ? $0 >= 0 : $0 <= 0 }
+        let accent: Color = isGood.map { $0 ? Theme.green : Theme.orange } ?? Theme.textSecondary
+        let valueText: String = value.map { digits == 0 ? "\(Int($0.rounded()))" : String(format: "%.1f", $0) } ?? "–"
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(detail)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                Spacer(minLength: 8)
+                Text("\(valueText) \(unit)")
+                    .font(Theme.display(18, .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            if let baseline, let delta {
+                HStack(spacing: 8) {
+                    Text("30-day average \(digits == 0 ? "\(Int(baseline.rounded()))" : String(format: "%.1f", baseline)) \(unit)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 6)
+                    PillBadge(
+                        text: "\(String(format: digits == 0 ? "%+.0f" : "%+.1f", delta)) \(unit) vs avg",
+                        color: accent
+                    )
+                }
+            } else {
+                Text("Not enough history for a 30-day average yet — keep syncing.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
             }
         }
     }

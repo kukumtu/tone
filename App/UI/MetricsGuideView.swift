@@ -128,7 +128,7 @@ private enum GuideContent {
                 GuideEntry(
                     "Overnight HR recovery",
                     "What it’s saying: “How quickly did my heart rate settle after falling asleep?”",
-                    "Larger onset drop: Faster cardiovascular settling — good.\n\nSmaller drop, or flat/positive slope: Slower settling — body stayed activated.\n\nPre-wake HR: Lower is usually better (context depends on sleep stages).\n\nCompare against your 30-day average drop, and look for multi-night downward trends."
+                    "Larger onset drop: Faster cardiovascular settling — good.\n\nSmaller drop, or flat/positive slope: Slower settling — body stayed activated.\n\nPre-wake HR: Lower is usually better (context depends on sleep stages).\n\nEach of the three — onset drop, pre-wake HR and slope — is shown next to your own 30-day average with a difference badge, so you can see whether tonight settled faster or slower than your normal."
                 )
             ]
         ),
