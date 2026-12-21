@@ -274,9 +274,14 @@ public enum AnalyticsEngine {
         var activeMinutesByDay: [String: Double] = [:]
         var caloriesByDay: [String: Double] = [:]
 
+        var priorRecord: DayRecord?
+        var priorKey: String?
         for key in keys {
             guard let record = days[key] else { continue }
-            nights[key] = computeNight(record: record)
+            let previousSamples = (priorKey == DayKey.addDays(key, -1)) ? (priorRecord?.hrSamples ?? []) : []
+            nights[key] = computeNight(record: record, priorSamples: previousSamples)
+            priorRecord = record
+            priorKey = key
 
             let zoneMinutes = strains[key]?.zoneMinutes.reduce(0, +) ?? 0
             let workoutMinutes = record.workouts.reduce(0) { $0 + $1.durationMinutes }
@@ -1021,10 +1026,17 @@ public enum AnalyticsEngine {
         return BreathingResult(index: index, events: events, hours: hours, threshold: threshold)
     }
 
-    private static func computeNight(record: DayRecord) -> NightRaw {
-        guard let session = record.mainSleep,
-              record.hrSamples.count >= 10 else { return NightRaw() }
-        let samples = record.hrSamples.sorted { $0.t < $1.t }
+    private static func computeNight(record: DayRecord, priorSamples: [HRSample] = []) -> NightRaw {
+        guard let session = record.mainSleep else { return NightRaw() }
+        // HR samples are stored by calendar day, but a main sleep that starts
+        // before midnight keeps its sleep onset (and early-sleep window) in the
+        // previous day's record. Pull those samples in so the onset drop can
+        // be computed for cross-midnight sleep.
+        let priorRelevant = priorSamples.filter {
+            $0.t >= session.start.addingTimeInterval(-30 * 60) && $0.t <= session.end
+        }
+        let samples = (record.hrSamples + priorRelevant).sorted { $0.t < $1.t }
+        guard samples.count >= 10 else { return NightRaw() }
 
         // Sleep-stage-specific mean HR.
         var stageSums: [SleepStage: (sum: Double, count: Int)] = [:]
