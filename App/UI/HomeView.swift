@@ -35,7 +35,6 @@ struct HomeView: View {
                     warningBanner(a.anomalyFlags)
                 }
                 quickMetrics
-                sleepStagesCard
                 contributorsCard
                 journalCard
                 DailySummaryCard()
@@ -371,79 +370,6 @@ struct HomeView: View {
         if sri >= 80 { return "Very regular" }
         if sri >= 60 { return "Moderate" }
         return "Irregular"
-    }
-
-    private var sleepStagesCard: some View {
-        let stages: [SleepStage] = [.deep, .rem, .light, .awake]
-        let sleep = model.sleep(for: dayKey)
-        return NavigationLink { SleepArchitectureView() } label: {
-            SectionCard("Sleep Stages", accent: Theme.purple) {
-                if let sleep, sleep.hasData, !sleep.stageMinutes.isEmpty {
-                    let total = max(stages.reduce(0) { $0 + (sleep.stageMinutes[$1] ?? 0) }, 1)
-                    let restorative = sleep.restorativeMinutes
-                    let restorativeShare = Int((restorative / max(sleep.sleptMinutes, 1) * 100).rounded())
-                    VStack(alignment: .leading, spacing: 12) {
-                        GeometryReader { geo in
-                            HStack(spacing: 2) {
-                                ForEach(stages, id: \.self) { stage in
-                                    let minutes = sleep.stageMinutes[stage] ?? 0
-                                    if minutes > 0 {
-                                        RoundedRectangle(cornerRadius: 2)
-                                            .fill(Theme.stageColor(stage))
-                                            .frame(width: max(2, geo.size.width * CGFloat(minutes / total)))
-                                    }
-                                }
-                            }
-                        }
-                        .frame(height: 11)
-
-                        HStack(alignment: .top, spacing: 8) {
-                            ForEach(stages, id: \.self) { stage in
-                                sleepStageColumn(stage, minutes: sleep.stageMinutes[stage] ?? 0)
-                            }
-                        }
-
-                        Divider().overlay(Theme.hairline.opacity(0.8))
-
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("RESTORATIVE (DEEP + REM)")
-                                .font(Theme.label(8, .heavy))
-                                .kerning(0.7)
-                                .foregroundStyle(Theme.textSecondary)
-                            Spacer()
-                            Text("\(Fmt.hm(restorative)) h · \(restorativeShare) %")
-                                .font(Theme.display(15, .heavy))
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.purple)
-                        }
-                    }
-                } else {
-                    EmptyDataHint(text: "No sleep stages recorded for this day.")
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func sleepStageColumn(_ stage: SleepStage, minutes: Double) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(minutes > 0 ? Fmt.hm(minutes) : "–")
-                .font(Theme.display(18, .heavy))
-                .monospacedDigit()
-                .foregroundStyle(Theme.stageColor(stage))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-            HStack(spacing: 4) {
-                Circle().fill(Theme.stageColor(stage)).frame(width: 5, height: 5)
-                Text(Theme.stageName(stage).uppercased())
-                    .font(Theme.label(8, .heavy))
-                    .kerning(0.6)
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var contributorsCard: some View {
