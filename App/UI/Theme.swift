@@ -114,6 +114,7 @@ enum Theme {
     static func stageColor(_ stage: SleepStage) -> Color {
         switch stage {
         case .awake: return red
+        case .restless: return orange
         case .rem: return Color(hex: 0x4CC9F0)
         case .light: return Color(hex: 0x4C9BFF)
         case .deep: return purple
@@ -124,6 +125,7 @@ enum Theme {
     static func stageName(_ stage: SleepStage) -> String {
         switch stage {
         case .awake: return "Awake"
+        case .restless: return "Restless"
         case .rem: return "REM"
         case .light: return "Light"
         case .deep: return "Deep"

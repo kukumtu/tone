@@ -4,6 +4,7 @@ import Foundation
 
 public enum SleepStage: String, Codable, CaseIterable, Sendable {
     case awake
+    case restless
     case light
     case deep
     case rem
@@ -13,7 +14,8 @@ public enum SleepStage: String, Codable, CaseIterable, Sendable {
     public init(apiValue: String) {
         switch apiValue.uppercased() {
         case "AWAKE", "WAKE": self = .awake
-        case "LIGHT", "ASLEEP", "RESTLESS": self = .light
+        case "RESTLESS": self = .restless
+        case "LIGHT", "ASLEEP": self = .light
         case "DEEP": self = .deep
         case "REM": self = .rem
         default: self = .unknown
@@ -22,6 +24,11 @@ public enum SleepStage: String, Codable, CaseIterable, Sendable {
 
     public var isAsleep: Bool {
         self == .light || self == .deep || self == .rem
+    }
+
+    /// Stages that count toward awake time in Tone (restlessness counts as awake).
+    public var isAwakeLike: Bool {
+        self == .awake || self == .restless
     }
 }
 

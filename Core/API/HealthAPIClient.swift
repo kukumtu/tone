@@ -305,10 +305,15 @@ public final class HealthAPIClient: @unchecked Sendable {
             let fromStages = stages.filter { $0.stage.isAsleep }.reduce(0) { $0 + $1.minutes }
             minutesAsleep = fromStages > 0 ? fromStages : end.timeIntervalSince(start) / 60 * 0.92
         }
+        // Google Health summary.minutesAwake only sums AWAKE stages. Tone shows
+        // RESTLESS separately and counts it toward awake time, so add restless
+        // stage minutes on top (or use all awake-like stages when no summary).
+        let restlessMinutes = stages.filter { $0.stage == .restless }.reduce(0) { $0 + $1.minutes }
         var minutesAwake = JSONExtract.firstDouble(in: summary, keys: ["minutesAwake"])
         if minutesAwake == nil {
-            let fromStages = stages.filter { $0.stage == .awake }.reduce(0) { $0 + $1.minutes }
-            minutesAwake = fromStages
+            minutesAwake = stages.filter { $0.stage.isAwakeLike }.reduce(0) { $0 + $1.minutes }
+        } else {
+            minutesAwake = (minutesAwake ?? 0) + restlessMinutes
         }
 
         let id = (point["name"] as? String) ?? "sleep-\(Int(start.timeIntervalSince1970))"

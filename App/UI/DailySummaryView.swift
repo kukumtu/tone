@@ -73,7 +73,7 @@ enum DailySummaryBuilder {
             }
             lines.append("- Sleep debt after this night: \(Fmt.hm(sleep.debtAfterMinutes)) h")
             if !sleep.stageMinutes.isEmpty {
-                let stages: [(SleepStage, String)] = [(.deep, "Deep"), (.rem, "REM"), (.light, "Light"), (.awake, "Awake")]
+                let stages: [(SleepStage, String)] = [(.deep, "Deep"), (.rem, "REM"), (.light, "Light"), (.restless, "Restless"), (.awake, "Awake")]
                 let parts = stages.compactMap { stage, name -> String? in
                     guard let minutes = sleep.stageMinutes[stage], minutes > 0.5 else { return nil }
                     return "\(name) \(Int(minutes.rounded())) min"

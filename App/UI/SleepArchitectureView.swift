@@ -23,6 +23,7 @@ struct SleepArchitectureView: View {
                     gapCard(a)
                     hypopneaCard(a)
                     stageHRCard(a)
+                    hypnogramCard()
                     stageDistributionCard()
                 } else {
                     SectionCard("Sleep Architecture", accent: Theme.purple) {
@@ -440,20 +441,47 @@ struct SleepArchitectureView: View {
         )
     }
 
+    private func hypnogramCard() -> some View {
+        SectionCard(
+            "Hypnogram",
+            subtitle: "Sleep-stage timeline across the night. Restless has its own row and counts toward awake time.",
+            accent: Theme.purple
+        ) {
+            if let main = record?.mainSleep, !main.stages.isEmpty {
+                HypnogramView(session: main)
+            } else {
+                EmptyDataHint(text: "No detailed stage spans for this day.")
+            }
+        }
+    }
+
     private func stageDistributionCard() -> some View {
         SectionCard("Stage Distribution", accent: Theme.purple) {
             if let main = record?.mainSleep, !main.stages.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     StageDistributionBar(stageMinutes: main.stageMinutes)
-                    ForEach([SleepStage.deep, .rem, .light, .awake], id: \.self) { stage in
+                    ForEach([SleepStage.deep, .rem, .light, .restless, .awake], id: \.self) { stage in
                         let minutes = main.minutes(in: stage)
                         if minutes > 0.5 {
+                            let isAwakeLike = stage.isAwakeLike
+                            let denominator = max(isAwakeLike ? main.minutesInBed : main.minutesAsleep, 1)
                             InfoRow(
                                 label: Theme.stageName(stage),
                                 value: "\(Fmt.hm(minutes)) h",
                                 color: Theme.stageColor(stage),
-                                detail: String(format: "%.0f%% of sleep", minutes / max(main.minutesAsleep, 1) * 100)
+                                detail: String(format: "%.0f%% of %@", minutes / denominator * 100, isAwakeLike ? "time in bed" : "sleep")
                             )
+                        }
+                    }
+                    let restless = main.minutes(in: .restless)
+                    if restless > 0.5 {
+                        HStack(spacing: 8) {
+                            Image(systemName: "info.circle.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(Theme.orange)
+                            Text("Awake time including restless: \(Fmt.hm(main.minutes(in: .awake) + restless)) h")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
                         }
                     }
                 }

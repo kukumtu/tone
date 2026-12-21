@@ -578,7 +578,7 @@ struct StageDistributionBar: View {
     let stageMinutes: [SleepStage: Double]
 
     private var ordered: [(SleepStage, Double)] {
-        [SleepStage.deep, .rem, .light, .awake].compactMap { stage in
+        [SleepStage.deep, .rem, .light, .restless, .awake].compactMap { stage in
             guard let minutes = stageMinutes[stage], minutes > 0.5 else { return nil }
             return (stage, minutes)
         }
@@ -600,7 +600,11 @@ struct StageDistributionBar: View {
             }
             .frame(height: 11)
 
-            HStack(spacing: 12) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .leading)],
+                alignment: .leading,
+                spacing: 6
+            ) {
                 ForEach(ordered.indices, id: \.self) { index in
                     let stage = ordered[index].0
                     let minutes = ordered[index].1
@@ -609,10 +613,13 @@ struct StageDistributionBar: View {
                         Text(Theme.stageName(stage))
                             .font(Theme.label(9, .bold))
                             .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
                         Text(Fmt.hm(minutes))
                             .font(Theme.display(11, .bold))
                             .monospacedDigit()
                             .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
                     }
                 }
             }
