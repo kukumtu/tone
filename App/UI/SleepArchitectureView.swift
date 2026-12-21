@@ -442,11 +442,7 @@ struct SleepArchitectureView: View {
     }
 
     private func hypnogramCard() -> some View {
-        SectionCard(
-            "Hypnogram",
-            subtitle: "Sleep-stage timeline across the night. Restless has its own row and counts toward awake time.",
-            accent: Theme.purple
-        ) {
+        SectionCard("Hypnogram", accent: Theme.purple) {
             if let main = record?.mainSleep, !main.stages.isEmpty {
                 HypnogramView(session: main)
             } else {

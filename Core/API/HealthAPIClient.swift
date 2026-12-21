@@ -299,6 +299,20 @@ public final class HealthAPIClient: @unchecked Sendable {
             stages.sort { $0.start < $1.start }
         }
 
+        // When Google Health returns detailed stages without an explicit
+        // RESTLESS stage, surface its short-awakening segments as the Restless
+        // row so restlessness is still visible on the hypnogram.
+        if !stages.contains(where: { $0.stage == .restless }),
+           let awakenings = payload["shortAwakenings"] as? [[String: Any]] {
+            for item in awakenings {
+                guard let s = JSONExtract.date(from: item["startTime"]),
+                      let e = JSONExtract.date(from: item["endTime"]),
+                      e > s else { continue }
+                stages.append(StageSpan(stage: .restless, start: s, end: e))
+            }
+            stages.sort { $0.start < $1.start }
+        }
+
         let summary = (payload["summary"] as? [String: Any]) ?? [:]
         var minutesAsleep = JSONExtract.firstDouble(in: summary, keys: ["minutesAsleep", "totalMinutesAsleep"])
         if minutesAsleep == nil {

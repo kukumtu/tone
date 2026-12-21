@@ -21,6 +21,7 @@ final class AppModel {
         static let notifications = "tone.notify.enabled"
         static let connectedAt = "tone.auth.connectedAt"
         static let bedtimeManual = "tone.bedtime.manual"
+        static let restlessMigration = "tone.migration.restlessStages"
     }
 
     static let refreshTaskID = "com.kukumtu.tone.refresh"
@@ -134,6 +135,14 @@ final class AppModel {
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
+
+        // One-time refresh after the restless-stage parser change so recent
+        // nights are re-fetched without waiting for a manual Sync now.
+        if !defaults.bool(forKey: Keys.restlessMigration) {
+            defaults.set(true, forKey: Keys.restlessMigration)
+            defaults.removeObject(forKey: Keys.lastSync)
+            lastSyncAt = nil
+        }
 
         let startDay = DayKey.today()
         todayKey = startDay

@@ -121,10 +121,11 @@ struct HomeView: View {
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
-                        Text(readinessSubtitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            readinessRangeRow("High", "67–100", Theme.green, active: score.map { $0 >= 67 } ?? false)
+                            readinessRangeRow("Medium", "34–66", Theme.yellow, active: score.map { $0 >= 34 && $0 < 67 } ?? false)
+                            readinessRangeRow("Low", "0–33", Theme.red, active: score.map { $0 < 34 } ?? false)
+                        }
                         HStack(spacing: 6) {
                             Image(systemName: "waveform.path.ecg")
                                 .font(.system(size: 11, weight: .bold))
@@ -171,14 +172,30 @@ struct HomeView: View {
         }
     }
 
-    private var readinessSubtitle: String {
-        guard let a = analysis, a.readiness != nil else {
-            return "No readiness signals available for this day yet."
+    private func readinessRangeRow(_ label: String, _ range: String, _ color: Color, active: Bool) -> some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(active ? color : color.opacity(0.6))
+                .frame(width: 6, height: 6)
+            Text(label.uppercased())
+                .font(Theme.label(9, .heavy))
+                .kerning(0.7)
+                .foregroundStyle(active ? Theme.textPrimary : Theme.textSecondary)
+            Text(range)
+                .font(Theme.label(9, .bold))
+                .monospacedDigit()
+                .foregroundStyle(active ? color : Theme.textTertiary)
         }
-        if a.lowConfidence {
-            return "Composite of HRV, resting HR, respiration, sleep and activity. Treat as low confidence until you have ~7–14 HRV nights."
-        }
-        return "Composite of HRV, resting HR, respiration, sleep, activity and skin temperature compared with your trailing 30-day baseline."
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(active ? color.opacity(0.16) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .stroke(active ? color.opacity(0.5) : Color.clear, lineWidth: 1)
+        )
     }
 
     private var quickMetrics: some View {
