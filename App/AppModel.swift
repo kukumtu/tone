@@ -20,6 +20,7 @@ final class AppModel {
         static let lastSync = "tone.sync.lastSyncAt"
         static let notifications = "tone.notify.enabled"
         static let connectedAt = "tone.auth.connectedAt"
+        static let bedtimeManual = "tone.bedtime.manual"
     }
 
     static let refreshTaskID = "com.kukumtu.tone.refresh"
@@ -250,15 +251,20 @@ final class AppModel {
               let minutes = planner.recommendedBedtimeMinutes,
               let bedtime = nextBedtimeDate(from: minutes),
               bedtime > Date() else { return }
-        bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
+        let started = BedtimeLiveActivity.startOrUpdate(
             bedtime: bedtime,
             projectedNeedMinutes: planner.projectedNeedMinutes,
             wakeTimeMinutes: planner.habitualWakeMinutes
         )
+        bedtimeCountdownActive = started
+        if started {
+            defaults.set(true, forKey: Keys.bedtimeManual)
+        }
     }
 
     func stopBedtimeCountdown() {
         BedtimeLiveActivity.endAll()
+        defaults.removeObject(forKey: Keys.bedtimeManual)
         bedtimeCountdownActive = false
     }
 
@@ -538,6 +544,7 @@ final class AppModel {
         lastError = nil
         ToneNotifications.cancelAll()
         BedtimeLiveActivity.endAll()
+        defaults.removeObject(forKey: Keys.bedtimeManual)
         bedtimeCountdownActive = false
         recomputeAll()
     }
@@ -552,8 +559,9 @@ final class AppModel {
     }
 
     /// Schedules the 30-minute bedtime warning and keeps the Live Activity
-    /// countdown in sync. Auto-starts the countdown when today's recommended
-    /// bedtime is within 4 hours; updates an already running countdown.
+    /// countdown in sync. Auto-starts the countdown only during the final
+    /// 30 minutes before today's recommended bedtime; an already running
+    /// countdown (auto or manually started) is updated instead.
     private func syncBedtimePlanning() {
         guard let planner = tonightPlanner,
               let minutes = planner.recommendedBedtimeMinutes,
@@ -577,24 +585,38 @@ final class AppModel {
         let now = Date()
         if now >= bedtime {
             BedtimeLiveActivity.endAll()
+            defaults.removeObject(forKey: Keys.bedtimeManual)
             bedtimeCountdownActive = false
             return
         }
 
-        let active = BedtimeLiveActivity.activeActivity
-        if let active, active.content.state.bedtime <= now {
-            BedtimeLiveActivity.endAll()
+        let autoStart = bedtime.addingTimeInterval(-30 * 60)
+        let manual = defaults.bool(forKey: Keys.bedtimeManual)
+        let existing = BedtimeLiveActivity.activeActivity
+        let existingValid = existing.map { $0.content.state.bedtime > now } ?? false
+
+        if existingValid && (manual || now >= autoStart) {
+            bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
+                bedtime: bedtime,
+                projectedNeedMinutes: planner.projectedNeedMinutes,
+                wakeTimeMinutes: planner.habitualWakeMinutes
+            )
+            return
         }
-        let hasActive = active != nil && (active?.content.state.bedtime ?? .distantPast) > now
-        let withinWindow = now >= bedtime.addingTimeInterval(-4 * 3600)
-        if hasActive || (notificationsEnabled && withinWindow) {
+
+        if existing != nil {
+            BedtimeLiveActivity.endAll()
+            defaults.removeObject(forKey: Keys.bedtimeManual)
+        }
+
+        if notificationsEnabled && now >= autoStart {
             bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
                 bedtime: bedtime,
                 projectedNeedMinutes: planner.projectedNeedMinutes,
                 wakeTimeMinutes: planner.habitualWakeMinutes
             )
         } else {
-            bedtimeCountdownActive = hasActive
+            bedtimeCountdownActive = false
         }
     }
 
@@ -614,6 +636,7 @@ final class AppModel {
             ToneNotifications.cancelAll()
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshTaskID)
             BedtimeLiveActivity.endAll()
+            defaults.removeObject(forKey: Keys.bedtimeManual)
             bedtimeCountdownActive = false
         }
     }

@@ -178,7 +178,7 @@ struct SleepArchitectureView: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        Text("30 minutes before bedtime you'll get a notification, and the Live Activity counts down on your Lock Screen and Dynamic Island.")
+                        Text("30 minutes before bedtime you'll get a notification and the Live Activity starts counting down on your Lock Screen and Dynamic Island. You can also start it early with the button above.")
                             .font(.system(size: 10.5, weight: .medium))
                             .foregroundStyle(Theme.textTertiary)
                     }
