@@ -173,7 +173,7 @@ enum DailySummaryBuilder {
     }
 }
 
-struct DailySummaryCard: View {
+struct DailySummaryView: View {
     @Environment(AppModel.self) private var model
     @State private var copied = false
 
@@ -181,55 +181,62 @@ struct DailySummaryCard: View {
         DailySummaryBuilder.text(model: model, dayKey: model.selectedDayKey)
     }
 
-    private var previewText: String {
-        let allLines = summaryText.components(separatedBy: "\n")
-        let preview = allLines.prefix(16).joined(separator: "\n")
-        return allLines.count > 16 ? preview + "\n…" : preview
-    }
-
     var body: some View {
-        SectionCard(
-            "Daily Summary",
-            subtitle: "Copy a plain-text snapshot of this day to paste into DeepSeek or any chat for a daily summary.",
-            accent: Theme.accent
-        ) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(previewText)
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Theme.cardElevated.opacity(0.6))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Theme.stroke.opacity(0.5), lineWidth: 1)
-                    )
+        ScrollView {
+            VStack(spacing: 14) {
+                SelectedDayBar()
 
-                Button {
-                    UIPasteboard.general.string = summaryText
-                    copied = true
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 2_000_000_000)
-                        copied = false
+                SectionCard(
+                    "Daily Summary",
+                    subtitle: "Copy a plain-text snapshot of this day to paste into DeepSeek or any chat for a daily summary.",
+                    accent: Theme.accent
+                ) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(summaryText)
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .padding(12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Theme.cardElevated.opacity(0.6))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(Theme.stroke.opacity(0.5), lineWidth: 1)
+                            )
+
+                        Button {
+                            UIPasteboard.general.string = summaryText
+                            copied = true
+                            Task { @MainActor in
+                                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                                copied = false
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                                Text(copied ? "COPIED" : "COPY FOR DEEPSEEK")
+                                    .font(Theme.label(11, .heavy))
+                                    .kerning(1.2)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(Capsule().fill(Theme.accent.opacity(copied ? 0.3 : 0.18)))
+                            .overlay(Capsule().stroke(Theme.accent.opacity(0.55), lineWidth: 1))
+                            .foregroundStyle(Theme.accent)
+                        }
+                        .buttonStyle(.plain)
                     }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill")
-                        Text(copied ? "COPIED" : "COPY FOR DEEPSEEK")
-                            .font(Theme.label(11, .heavy))
-                            .kerning(1.2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(Capsule().fill(Theme.accent.opacity(copied ? 0.3 : 0.18)))
-                    .overlay(Capsule().stroke(Theme.accent.opacity(0.55), lineWidth: 1))
-                    .foregroundStyle(Theme.accent)
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 15)
+            .padding(.top, 8)
+            .padding(.bottom, 26)
         }
+        .toneScreen()
+        .navigationTitle("Daily Summary")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

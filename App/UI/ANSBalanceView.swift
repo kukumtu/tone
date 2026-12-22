@@ -16,10 +16,7 @@ struct ANSBalanceView: View {
                     rsaCard(a)
                     stressCard(a)
                     recoveryCard(a)
-                    strainCard(a)
                     illnessCard(a)
-                    sleepCouplingCard(a)
-                    if !a.anomalyFlags.isEmpty { alertsCard(a) }
                 } else {
                     SectionCard("ANS Balance", accent: Theme.teal) {
                         EmptyDataHint(text: "No ANS data for this day.")

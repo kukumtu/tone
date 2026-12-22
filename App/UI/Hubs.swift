@@ -15,16 +15,9 @@ struct InsightsHubView: View {
                                 icon: "waveform.path.ecg",
                                 color: Theme.teal,
                                 title: "ANS Balance & Stress",
-                                subtitle: "HRV/RHR ratio, RSA proxy, overnight HR recovery, strain index and illness early warning.",
+                                subtitle: "HRV/RHR ratio, RSA proxy, stress prediction, overnight HR recovery and illness early warning.",
                                 value: model.selectedAnalysis?.hrvRhrRatio.map { String(format: "%.2f", $0) } ?? "–"
                             ) { ANSBalanceView() }
-                            HubLink(
-                                icon: "dial.high.fill",
-                                color: Theme.green,
-                                title: "Advanced Readiness",
-                                subtitle: "Parasympathetic recovery score, sympathetic load index and readiness confidence.",
-                                value: model.selectedAnalysis?.confidence.label ?? "–"
-                            ) { AdvancedReadinessView() }
                             HubLink(
                                 icon: "hourglass",
                                 color: Theme.teal,
@@ -36,14 +29,14 @@ struct InsightsHubView: View {
                                 icon: "bed.double.fill",
                                 color: Theme.purple,
                                 title: "Sleep Architecture",
-                                subtitle: "Sleep regularity index, sleep-stage heart rate and sleep performance vs physiological recovery gap.",
+                                subtitle: "Hypnogram, sleep stages, sleep regularity, breathing screening and sleep vs recovery gap.",
                                 value: model.selectedAnalysis?.sleepRegularity.map { "\(Int($0.rounded()))" } ?? "–"
                             ) { SleepArchitectureView() }
                             HubLink(
                                 icon: "heart.text.square.fill",
                                 color: Theme.red,
                                 title: "Cardio & Fitness",
-                                subtitle: "Resting HR drift, VO₂max trend combined with recovery, and heart-rate reserve usage.",
+                                subtitle: "Resting HR drift, VO₂max trend, and heart-rate reserve usage.",
                                 value: model.selectedAnalysis?.vo2max.map { String(format: "%.1f", $0) } ?? "–"
                             ) { CardioFitnessView() }
                             HubLink(
@@ -119,15 +112,15 @@ struct TrendsHubView: View {
                             HubLink(
                                 icon: "chart.xyaxis.line",
                                 color: Theme.teal,
-                                title: "Key Visualizations",
-                                subtitle: "Radar chart, 7/30-day sparklines, deviation bars and multi-day comparisons.",
+                                title: "Readiness Radar",
+                                subtitle: "RHR, respiration, sleep, HRV and activity scored against your personal baseline.",
                                 value: "\(model.selectedAnalysis?.contributors.count ?? 0) axes"
                             ) { KeyVisualizationsView() }
                             HubLink(
                                 icon: "square.grid.3x3.fill",
                                 color: Theme.purple,
-                                title: "Recovery Analytics",
-                                subtitle: "Abnormal-day heatmap and sleep-versus-recovery scatter highlighting good sleep / poor recovery days.",
+                                title: "Recovery Heatmap",
+                                subtitle: "Abnormal-day heatmap of warning flags across the last 12 weeks.",
                                 value: model.selectedAnalysis?.anomalyFlags.count.description ?? "0"
                             ) { RecoveryAnalyticsView() }
                         } else {

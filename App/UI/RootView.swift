@@ -13,14 +13,6 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .tint(Theme.teal)
-        .sheet(isPresented: Binding(
-            get: { model.journalPromptDay != nil },
-            set: { if !$0 { model.journalPromptDay = nil } }
-        )) {
-            if let dayKey = model.journalPromptDay {
-                JournalPromptSheet(dayKey: dayKey)
-            }
-        }
     }
 }
 

@@ -97,7 +97,6 @@ final class AppModel {
     var selectedDayKey: String
     private(set) var todayKey: String
     private(set) var profileName: String?
-    var journalPromptDay: String?
     private(set) var bedtimeCountdownActive = false
 
     // Data & derived metrics
@@ -292,18 +291,6 @@ final class AppModel {
     private func recomputeJournalInsights() {
         journalEntries = journal.entries
         journalImpacts = AnalyticsEngine.journalImpacts(entries: journal.entries, days: store.days)
-    }
-
-    func maybeShowJournalPrompt() {
-        guard hasData, journalPromptDay == nil else { return }
-        let yesterday = DayKey.addDays(DayKey.today(), -1)
-        guard journal.entry(for: yesterday).factors.isEmpty,
-              let record = store.days[yesterday],
-              record.restingHR != nil || !record.sleepSessions.isEmpty || record.steps != nil else { return }
-        let promptedKey = "tone.journal.promptedFor"
-        guard defaults.string(forKey: promptedKey) != yesterday else { return }
-        defaults.set(yesterday, forKey: promptedKey)
-        journalPromptDay = yesterday
     }
 
     // MARK: - Recompute
@@ -531,7 +518,6 @@ final class AppModel {
         }
 
         rescheduleRoutineNotifications()
-        maybeShowJournalPrompt()
     }
 
     func disconnect() {
@@ -666,7 +652,6 @@ final class AppModel {
         }
 
         rescheduleRoutineNotifications()
-        maybeShowJournalPrompt()
         WidgetBridge.reloadTimelines()
 
         guard isConnected, !syncing else { return }

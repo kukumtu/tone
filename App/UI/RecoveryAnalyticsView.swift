@@ -65,15 +65,13 @@ struct RecoveryAnalyticsView: View {
             VStack(spacing: 14) {
                 SelectedDayBar()
                 heatmapCard
-                flaggedCard
-                scatterCard
             }
             .padding(.horizontal, 15)
             .padding(.top, 8)
             .padding(.bottom, 26)
         }
         .toneScreen()
-        .navigationTitle("Recovery Analytics")
+        .navigationTitle("Recovery Heatmap")
         .navigationBarTitleDisplayMode(.inline)
     }
 

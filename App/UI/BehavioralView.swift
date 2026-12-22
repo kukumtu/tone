@@ -23,13 +23,9 @@ struct BehavioralView: View {
             VStack(spacing: 14) {
                 SelectedDayBar()
 
-                SectionCard("Daily Check-in", subtitle: "Tap what applied on \(Fmt.dayTitle(key)). Correlations compare the following night with and without each factor.", accent: Theme.green) {
-                    JournalFactorGrid(dayKey: key)
-                }
-
                 if grouped.isEmpty {
                     SectionCard("Personal Correlations", accent: Theme.teal) {
-                        EmptyDataHint(text: "Log a few days of behaviors and environment to start building personal correlations. Each factor needs 5+ nights with and 5+ without for a confidence label.")
+                        EmptyDataHint(text: "Log behaviors and environment on Home → Daily Check-in to start building personal correlations. Each factor needs 5+ nights with and 5+ without for a confidence label.")
                     }
                 } else {
                     ForEach(grouped) { group in

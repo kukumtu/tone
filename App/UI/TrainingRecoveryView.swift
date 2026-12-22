@@ -132,12 +132,6 @@ struct TrainingRecoveryView: View {
                         sub: "based on readiness",
                         color: Theme.teal
                     )
-                    StatTile(
-                        label: "Readiness",
-                        value: a.readiness.map { "\($0)" } ?? "–",
-                        sub: Theme.zoneTitle(a.readiness),
-                        color: a.readiness.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
-                    )
                 }
 
                 Text("Strain sums time in heart-rate-reserve zones across the day (resting HR to max HR, using Tanaka or your override in Settings) and maps the weighted load onto 0–21. It is a whole-day load score, not a clinical measurement.")

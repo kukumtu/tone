@@ -88,8 +88,32 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 2)
             }
+
+            NavigationLink {
+                DailySummaryView()
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Theme.accent.opacity(0.15))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "doc.on.doc.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Daily Summary")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Copy a day's text snapshot for DeepSeek")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
         } header: {
-            sectionTitle("Help")
+            sectionTitle("Help & Export")
         }
     }
 

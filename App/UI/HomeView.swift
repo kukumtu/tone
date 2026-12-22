@@ -37,7 +37,6 @@ struct HomeView: View {
                 quickMetrics
                 contributorsCard
                 journalCard
-                DailySummaryCard()
                 footer
             }
             .padding(.horizontal, 15)

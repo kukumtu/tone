@@ -60,12 +60,8 @@ struct SleepArchitectureView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         InfoRow(label: "Time asleep", value: sleep.map { "\(Fmt.hm($0.sleptMinutes)) h" } ?? "–", color: Theme.textPrimary)
                         InfoRow(label: "Sleep need", value: sleep.map { "\(Fmt.hm($0.needMinutes)) h" } ?? "–", color: Theme.textSecondary)
-                        InfoRow(label: "Consistency", value: sleep?.consistency.map { "\(Int($0.rounded()))" } ?? "–", color: Theme.purple)
                         InfoRow(label: "Restorative", value: sleep.map { "\(Int($0.restorativeMinutes.rounded())) min" } ?? "–", color: Theme.teal)
                     }
-                }
-                if let main = record?.mainSleep, !main.stages.isEmpty {
-                    StageDistributionBar(stageMinutes: main.stageMinutes)
                 }
             }
         }
@@ -115,13 +111,6 @@ struct SleepArchitectureView: View {
 
                     HStack(spacing: 6) {
                         StatTile(
-                            label: "Projected need",
-                            value: "\(Fmt.hm(planner.projectedNeedMinutes)) h",
-                            sub: "base + debt + strain",
-                            color: Theme.teal,
-                            small: true
-                        )
-                        StatTile(
                             label: "Current sleep debt",
                             value: "\(Fmt.hm(planner.debtMinutes)) h",
                             sub: "repayment budget",
@@ -129,10 +118,10 @@ struct SleepArchitectureView: View {
                             small: true
                         )
                         StatTile(
-                            label: "Habitual wake",
-                            value: planner.habitualWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–",
-                            sub: "last 7 nights",
-                            color: Theme.purple,
+                            label: "Base sleep goal",
+                            value: "\(Fmt.hm(model.baseSleepNeedMinutes)) h",
+                            sub: "Settings → Calculation",
+                            color: Theme.teal,
                             small: true
                         )
                     }

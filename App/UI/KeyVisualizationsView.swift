@@ -14,16 +14,13 @@ struct KeyVisualizationsView: View {
             VStack(spacing: 14) {
                 SelectedDayBar()
                 radarCard
-                sparklinesCard
-                deviationsCard
-                comparisonCard
             }
             .padding(.horizontal, 15)
             .padding(.top, 8)
             .padding(.bottom, 26)
         }
         .toneScreen()
-        .navigationTitle("Key Visualizations")
+        .navigationTitle("Readiness Radar")
         .navigationBarTitleDisplayMode(.inline)
     }
 
