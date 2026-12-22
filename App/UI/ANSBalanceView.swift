@@ -155,7 +155,7 @@ struct ANSBalanceView: View {
         let confColor: Color = a.confidence == .high ? Theme.green : (a.confidence == .moderate ? Theme.yellow : Theme.orange)
         return SectionCard(
             "Stress Level Prediction",
-            subtitle: "Predicted daily stress load (0–100, higher = more stress) modeled from your HRV, resting HR, respiration, sleep and training data.",
+            subtitle: "How hard is my body working to cope today, is my body already struggling?",
             accent: color
         ) {
             VStack(alignment: .leading, spacing: 12) {
