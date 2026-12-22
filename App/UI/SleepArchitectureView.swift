@@ -18,6 +18,9 @@ struct SleepArchitectureView: View {
                 SelectedDayBar()
                 if let a = analysis {
                     sleepHero(a)
+                    if let naps = record?.naps, !naps.isEmpty {
+                        napCard(naps)
+                    }
                     sleepPlannerCard()
                     regularityCard(a)
                     gapCard(a)
@@ -67,6 +70,25 @@ struct SleepArchitectureView: View {
                 if let main = record?.mainSleep, !main.stages.isEmpty {
                     StageDistributionBar(stageMinutes: main.stageMinutes)
                 }
+            }
+        }
+    }
+
+    private func napCard(_ naps: [SleepSession]) -> some View {
+        let sorted = naps.sorted { $0.start < $1.start }
+        return SectionCard("Naps", subtitle: "Daytime sleep sessions for this day.", accent: Theme.accent) {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(sorted, id: \.id) { nap in
+                    InfoRow(
+                        label: "\(Fmt.clock(nap.start)) – \(Fmt.clock(nap.end))",
+                        value: "\(Fmt.hm(nap.minutesAsleep)) h",
+                        color: Theme.accent,
+                        detail: "\(Int(nap.minutesAsleep.rounded())) min asleep · counted in time asleep, sleep performance and sleep debt"
+                    )
+                }
+                Text("Naps are excluded from the hypnogram, stage distribution, sleep-stage HR, sleep regularity and overnight HR recovery, which use your main sleep only.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
             }
         }
     }
