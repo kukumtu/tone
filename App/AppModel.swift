@@ -4,6 +4,15 @@ import AuthenticationServices
 import BackgroundTasks
 import UIKit
 
+struct StressBandInfo {
+    let relaxedMax: Int
+    let normalMax: Int
+    let moderateMax: Int
+    let validDays: Int
+    let requiredDays: Int
+    let isCalibrated: Bool
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -214,6 +223,40 @@ final class AppModel {
         let values = DayKey.keys(from: start, to: key).compactMap { analyses[$0]?.readiness.map(Double.init) }
         guard !values.isEmpty else { return nil }
         return Stats.mean(values)
+    }
+
+    /// Four-level stress bands. Standard fixed bands are 20/40/67; the optional
+    /// personal mode uses quartiles of the trailing 90 days and reports
+    /// calibration until 30 valid stress scores exist.
+    func stressBandInfo(for key: String) -> StressBandInfo {
+        let keys = DayKey.keys(from: DayKey.addDays(key, -89), to: key)
+        let values = keys.compactMap { analyses[$0]?.stressPrediction.map(Double.init) }
+        let required = 30
+        guard values.count >= required else {
+            return StressBandInfo(
+                relaxedMax: 20,
+                normalMax: 40,
+                moderateMax: 67,
+                validDays: values.count,
+                requiredDays: required,
+                isCalibrated: false
+            )
+        }
+        let sorted = values.sorted()
+        let p25 = Int((Stats.percentile(sorted, 0.25) ?? 25).rounded())
+        let p50 = Int((Stats.percentile(sorted, 0.50) ?? 50).rounded())
+        let p75 = Int((Stats.percentile(sorted, 0.75) ?? 75).rounded())
+        let t1 = min(max(p25, 1), 97)
+        let t2 = min(max(max(p50, t1 + 1), 2), 98)
+        let t3 = min(max(max(p75, t2 + 1), 3), 99)
+        return StressBandInfo(
+            relaxedMax: t1,
+            normalMax: t2,
+            moderateMax: t3,
+            validDays: values.count,
+            requiredDays: required,
+            isCalibrated: true
+        )
     }
 
     /// Sleep Planner for the selected day: projected need, habitual wake time

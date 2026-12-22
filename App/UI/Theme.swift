@@ -71,19 +71,22 @@ enum Theme {
         return red
     }
 
-    /// Higher = more predicted stress.
+    /// Higher = more predicted stress. Standard bands: Relaxed <20, Normal <40,
+    /// Moderate <67, High 67+.
     static func stressColor(_ score: Int?) -> Color {
         guard let score else { return textSecondary }
-        if score < 34 { return green }
+        if score < 20 { return green }
+        if score < 40 { return teal }
         if score < 67 { return yellow }
         return red
     }
 
     static func stressTitle(_ score: Int?) -> String {
         guard let score else { return "No data" }
-        if score < 34 { return "Low stress" }
-        if score < 67 { return "Moderate stress" }
-        return "High stress"
+        if score < 20 { return "Relaxed" }
+        if score < 40 { return "Normal" }
+        if score < 67 { return "Moderate" }
+        return "High"
     }
 
     /// Estimated hypopnea-like events per hour (screening estimate).

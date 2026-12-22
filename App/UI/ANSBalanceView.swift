@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ANSBalanceView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("tone.stress.personalBands") private var usePersonalStressBands = false
 
     private var analysis: DayAnalysis? { model.selectedAnalysis }
     private var record: DayRecord? { model.record(for: model.selectedDayKey) }
@@ -142,7 +143,14 @@ struct ANSBalanceView: View {
 
     private func stressCard(_ a: DayAnalysis) -> some View {
         let score = a.stressPrediction
-        let color = Theme.stressColor(score)
+        let bandInfo = model.stressBandInfo(for: model.selectedDayKey)
+        let personalActive = usePersonalStressBands && bandInfo.isCalibrated
+        let personalCalibrating = usePersonalStressBands && !bandInfo.isCalibrated
+        let relaxedMax = personalActive ? bandInfo.relaxedMax : 20
+        let normalMax = personalActive ? bandInfo.normalMax : 40
+        let moderateMax = personalActive ? bandInfo.moderateMax : 67
+        let band = stressBand(score: score, relaxedMax: relaxedMax, normalMax: normalMax, moderateMax: moderateMax)
+        let color = band.color
         let trend = chartPoints(model.analysisTrend(30) { $0.stressPrediction.map(Double.init) })
         let confColor: Color = a.confidence == .high ? Theme.green : (a.confidence == .moderate ? Theme.yellow : Theme.orange)
         return SectionCard(
@@ -167,18 +175,42 @@ struct ANSBalanceView: View {
                         .frame(width: 98, height: 98)
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(Theme.stressTitle(score))
+                            Text(band.name)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
-                            Text("Low < 34 · Moderate 34–66 · High ≥ 67")
-                                .font(Theme.label(10, .semibold))
+                            Text(stressRangeText(relaxedMax: relaxedMax, normalMax: normalMax, moderateMax: moderateMax))
+                                .font(Theme.label(9, .semibold))
                                 .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                             PillBadge(text: a.confidence.label, color: confColor)
+                            if personalActive {
+                                PillBadge(text: "Personal · 90-day quartiles", color: Theme.teal)
+                            }
+                            if personalCalibrating {
+                                PillBadge(text: "Calibrating — \(bandInfo.validDays)/\(bandInfo.requiredDays) days", color: Theme.yellow)
+                                Text("Using standard bands until \(bandInfo.requiredDays) days of stress scores are available.")
+                                    .font(Theme.label(9, .semibold))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
                             if a.lowConfidence {
                                 Text("Provisional — needs 7+ HRV nights")
                                     .font(Theme.label(9, .semibold))
                                     .foregroundStyle(Theme.orange)
                             }
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        Text("BANDS")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.0)
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer(minLength: 6)
+                        stressBandChip("Standard", active: !usePersonalStressBands) {
+                            usePersonalStressBands = false
+                        }
+                        stressBandChip("Personal", active: usePersonalStressBands) {
+                            usePersonalStressBands = true
                         }
                     }
 
@@ -230,6 +262,32 @@ struct ANSBalanceView: View {
                 }
             }
         }
+    }
+
+    private func stressBand(score: Int?, relaxedMax: Int, normalMax: Int, moderateMax: Int) -> (name: String, color: Color) {
+        guard let score else { return ("No data", Theme.textSecondary) }
+        if score < relaxedMax { return ("Relaxed", Theme.green) }
+        if score < normalMax { return ("Normal", Theme.teal) }
+        if score < moderateMax { return ("Moderate", Theme.yellow) }
+        return ("High", Theme.red)
+    }
+
+    private func stressRangeText(relaxedMax: Int, normalMax: Int, moderateMax: Int) -> String {
+        "Relaxed 0–\(relaxedMax - 1) · Normal \(relaxedMax)–\(normalMax - 1) · Moderate \(normalMax)–\(moderateMax - 1) · High ≥ \(moderateMax)"
+    }
+
+    private func stressBandChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title.uppercased())
+                .font(Theme.label(9, .heavy))
+                .kerning(0.8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(active ? Theme.teal.opacity(0.22) : Theme.cardElevated.opacity(0.6)))
+                .overlay(Capsule().stroke(active ? Theme.teal.opacity(0.6) : Theme.stroke.opacity(0.55), lineWidth: 1))
+                .foregroundStyle(active ? Theme.teal : Theme.textSecondary)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Overnight HR recovery

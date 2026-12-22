@@ -93,7 +93,7 @@ private enum GuideContent {
                 GuideEntry(
                     "Stress level prediction (0–100)",
                     "What it’s saying: “How stressed does my data predict I am today?” Tone weights your sympathetic load, multi-signal strain index, HRV suppression, resting-HR strain, sleep disruption and training ramp into a predicted daily stress score. Missing signals are skipped and the remaining weights renormalise.",
-                    "Low (green, below 34): Predicted stress is low — signals look calm and recovery is keeping up.\n\nModerate (yellow, 34–66): Mixed stress load — watch sleep, intensity and recovery.\n\nHigh (red, 67+): Multiple stress drivers are stacking up — ease off and prioritise recovery.\n\nThis is a model estimate from your data, not a clinical stress measurement, and is less reliable when confidence is low."
+                    "Standard bands: Relaxed (0–19, green) / Normal (20–39, teal) / Moderate (40–66, yellow) / High (67–100, red).\n\nPersonal mode (optional): bands are quartiles of your trailing 90 days of stress scores — Relative to your own recent range. Until 30 days of scores are available it shows Calibrating and uses Standard bands.\n\nThis is a model estimate from your data, not a clinical stress measurement, and is less reliable when confidence is low."
                 ),
                 GuideEntry(
                     "z-scores",
