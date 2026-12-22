@@ -377,45 +377,74 @@ struct DateStripView: View {
 
     private var keys: [String] {
         let end = model.todayKey
-        let start = DayKey.addDays(end, -13)
+        var start = DayKey.addDays(end, -13)
+        if model.selectedDayKey < start {
+            start = model.selectedDayKey
+        }
         return DayKey.keys(from: start, to: end)
     }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(keys, id: \.self) { key in
-                    let selected = key == model.selectedDayKey
-                    let score = model.analysis(for: key)?.readiness
-                    Button {
-                        model.selectedDayKey = key
-                    } label: {
-                        VStack(spacing: 5) {
-                            Text(Fmt.weekdayLetter(key).uppercased())
-                                .font(Theme.label(8, .heavy))
-                                .foregroundStyle(selected ? Theme.teal : Theme.textTertiary)
-                            Text(Fmt.dayNumber(key))
-                                .font(Theme.display(17, .heavy))
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.textPrimary)
-                            Circle()
-                                .fill(score.map { Theme.zoneColor(score: $0) } ?? Theme.textTertiary.opacity(0.45))
-                                .frame(width: 5, height: 5)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(keys, id: \.self) { key in
+                        let selected = key == model.selectedDayKey
+                        let score = model.analysis(for: key)?.readiness
+                        Button {
+                            model.selectedDayKey = key
+                        } label: {
+                            VStack(spacing: 5) {
+                                Text(Fmt.weekdayLetter(key).uppercased())
+                                    .font(Theme.label(8, .heavy))
+                                    .foregroundStyle(selected ? Theme.teal : Theme.textTertiary)
+                                Text(Fmt.dayNumber(key))
+                                    .font(Theme.display(17, .heavy))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Circle()
+                                    .fill(score.map { Theme.zoneColor(score: $0) } ?? Theme.textTertiary.opacity(0.45))
+                                    .frame(width: 5, height: 5)
+                            }
+                            .frame(width: 42, height: 64)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(selected ? Theme.teal.opacity(0.13) : Theme.card)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(selected ? Theme.teal.opacity(0.75) : Theme.stroke.opacity(0.6), lineWidth: 1)
+                            )
                         }
-                        .frame(width: 42, height: 64)
-                        .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(selected ? Theme.teal.opacity(0.13) : Theme.card)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(selected ? Theme.teal.opacity(0.75) : Theme.stroke.opacity(0.6), lineWidth: 1)
-                        )
+                        .buttonStyle(.plain)
+                        .id(key)
                     }
-                    .buttonStyle(.plain)
+                }
+                .padding(.vertical, 2)
+            }
+            .onAppear {
+                scroll(to: model.selectedDayKey, proxy: proxy, animated: false)
+            }
+            .onChange(of: model.selectedDayKey) { _, newKey in
+                scroll(to: newKey, proxy: proxy, animated: true)
+            }
+            .onChange(of: model.todayKey) { _, _ in
+                if model.selectedDayKey == model.todayKey {
+                    scroll(to: model.todayKey, proxy: proxy, animated: true)
                 }
             }
-            .padding(.vertical, 2)
+        }
+    }
+
+    private func scroll(to key: String, proxy: ScrollViewProxy, animated: Bool) {
+        DispatchQueue.main.async {
+            if animated {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    proxy.scrollTo(key, anchor: .center)
+                }
+            } else {
+                proxy.scrollTo(key, anchor: .trailing)
+            }
         }
     }
 }
