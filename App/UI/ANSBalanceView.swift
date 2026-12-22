@@ -19,7 +19,6 @@ struct ANSBalanceView: View {
                     strainCard(a)
                     illnessCard(a)
                     sleepCouplingCard(a)
-                    if !a.anomalyFlags.isEmpty { alertsCard(a) }
                 } else {
                     SectionCard("ANS Balance", accent: Theme.teal) {
                         EmptyDataHint(text: "No ANS data for this day.")
@@ -84,29 +83,53 @@ struct ANSBalanceView: View {
 
     private func rsaCard(_ a: DayAnalysis) -> some View {
         let color = Theme.zoneColor(a.rsaZone)
-        return SectionCard("Respiratory Sinus Arrhythmia Proxy", subtitle: "Combines breathing rate and HRV to estimate vagal tone. Custom-derived, not a clinical RSA measurement.", accent: color) {
-            if let index = a.rsaIndex, let raw = a.rsaProxy {
+        return SectionCard("Respiratory Sinus Arrhythmia Proxy", subtitle: "The vagal tone strength — the part of the nervous system that calms you down, lowers your heart rate, and helps you recover.", accent: a.rsaIndex == nil && a.rsaProxy != nil ? Theme.yellow : color) {
+            if let raw = a.rsaProxy {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 16) {
-                        RingGauge(progress: Double(index) / 100, color: color, lineWidth: 10) {
-                            VStack(spacing: -2) {
-                                Text("\(index)")
-                                    .font(Theme.display(26, .black))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Theme.textPrimary)
-                                Text("INDEX")
-                                    .font(Theme.label(8, .heavy))
-                                    .foregroundStyle(Theme.textSecondary)
+                        if let index = a.rsaIndex {
+                            RingGauge(progress: Double(index) / 100, color: color, lineWidth: 10) {
+                                VStack(spacing: -2) {
+                                    Text("\(index)")
+                                        .font(Theme.display(26, .black))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text("INDEX")
+                                        .font(Theme.label(8, .heavy))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
                             }
+                            .frame(width: 96, height: 96)
+                        } else {
+                            RingGauge(progress: Double(a.rsaCalibrationNights) / 5.0, color: Theme.yellow, lineWidth: 10) {
+                                VStack(spacing: -2) {
+                                    Text("\(a.rsaCalibrationNights)/5")
+                                        .font(Theme.display(22, .black))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text("NIGHTS")
+                                        .font(Theme.label(8, .heavy))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                            }
+                            .frame(width: 96, height: 96)
                         }
-                        .frame(width: 96, height: 96)
 
                         VStack(alignment: .leading, spacing: 8) {
                             InfoRow(label: "HRV ÷ breathing rate", value: String(format: "%.2f", raw), color: Theme.textPrimary)
                             InfoRow(label: "HRV", value: record?.hrvRmssd.map { "\(Int($0.rounded())) ms" } ?? "–", color: Theme.teal)
                             InfoRow(label: "Respiration", value: record?.respiratoryRate.map { String(format: "%.1f /min", $0) } ?? "–", color: Theme.accent)
-                            PillBadge(text: a.rsaZone.label + " vagal tone proxy", color: color)
+                            if a.rsaIndex != nil {
+                                PillBadge(text: a.rsaZone.label + " vagal tone proxy", color: color)
+                            } else {
+                                PillBadge(text: "Calibrating — \(a.rsaCalibrationNights)/5 nights", color: Theme.yellow)
+                            }
                         }
+                    }
+                    if a.rsaIndex == nil {
+                        Text("Index needs 5 prior nights with both HRV and respiration to build your personal baseline.")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             } else {

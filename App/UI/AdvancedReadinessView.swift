@@ -30,7 +30,7 @@ struct AdvancedReadinessView: View {
     private func parasympatheticCard(_ a: DayAnalysis) -> some View {
         let score = a.parasympatheticScore
         let color = score.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
-        return SectionCard("Parasympathetic Recovery Score", subtitle: "Weighted HRV, resting HR, respiration and deep sleep — an alternative view of vagal recovery.", accent: color) {
+        return SectionCard("Parasympathetic Recovery Score", subtitle: "“Rest and Digest”: The recovery mode. When this is high, your body is healing, calming down, and sleeping deeply.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let score {
                     HStack(spacing: 16) {
@@ -57,7 +57,7 @@ struct AdvancedReadinessView: View {
     private func sympatheticCard(_ a: DayAnalysis) -> some View {
         let load = a.sympatheticLoad
         let color = Theme.loadColor(load)
-        return SectionCard("Sympathetic Load Index", subtitle: "Inverts RHR and respiration deviations, adds HRV suppression, temperature and elevated-HR minutes outside sleep and workouts.", accent: color) {
+        return SectionCard("Sympathetic Load Index", subtitle: "“Fight or Flight”: The stress/activity mode. When this is high, your body is working hard, on edge, or fighting off something.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let load {
                     HStack(spacing: 16) {

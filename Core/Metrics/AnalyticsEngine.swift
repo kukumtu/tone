@@ -161,6 +161,7 @@ public struct DayAnalysis: Sendable {
     public var rsaProxy: Double? = nil
     public var rsaIndex: Int? = nil
     public var rsaZone: IndicatorZone = .yellow
+    public var rsaCalibrationNights: Int = 0
     public var hrRecoveryDrop: Double? = nil
     public var hrRecoveryDropBaseline: Double? = nil
     public var overnightHRSlope: Double? = nil
@@ -637,10 +638,12 @@ public enum AnalyticsEngine {
                 }
                 let rawBase = Stats.baseline(Array(priorRaw.suffix(baselineWindowDays)))
                 out.rsaProxy = raw
-                let rawZ = zScore(raw, baseline: rawBase, minSD: 0.2)
-                let index = rawZ.map { Stats.logistic($0 * 1.2) * 100 } ?? 50
-                out.rsaIndex = Int(Stats.clamp(index, 1, 99).rounded())
-                out.rsaZone = .higherIsBetter(index)
+                out.rsaCalibrationNights = min(priorRaw.count, 5)
+                if let rawZ = zScore(raw, baseline: rawBase, minSD: 0.2) {
+                    let index = Stats.logistic(rawZ * 1.2) * 100
+                    out.rsaIndex = Int(Stats.clamp(index, 1, 99).rounded())
+                    out.rsaZone = .higherIsBetter(index)
+                }
             }
             out.hrRecoveryDrop = rawNight?.drop
             out.overnightHRSlope = rawNight?.slope

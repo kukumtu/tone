@@ -360,6 +360,9 @@ struct HomeView: View {
         if let rsa = a.rsaIndex {
             return "RSA \(rsa) · \(a.hrvRhrRatioZone.label)"
         }
+        if a.rsaProxy != nil {
+            return "RSA calibrating · \(a.rsaCalibrationNights)/5 nights"
+        }
         return a.hrvRhrRatioZone.label
     }
 
