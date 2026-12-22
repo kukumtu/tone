@@ -15,9 +15,16 @@ struct InsightsHubView: View {
                                 icon: "waveform.path.ecg",
                                 color: Theme.teal,
                                 title: "ANS Balance & Stress",
-                                subtitle: "HRV/RHR ratio, RSA proxy, stress prediction, overnight HR recovery and illness early warning.",
+                                subtitle: "HRV/RHR ratio, RSA proxy, overnight HR recovery, strain index and illness early warning.",
                                 value: model.selectedAnalysis?.hrvRhrRatio.map { String(format: "%.2f", $0) } ?? "–"
                             ) { ANSBalanceView() }
+                            HubLink(
+                                icon: "dial.high.fill",
+                                color: Theme.green,
+                                title: "Advanced Readiness",
+                                subtitle: "Parasympathetic recovery score and sympathetic load index from personal baselines.",
+                                value: model.selectedAnalysis?.parasympatheticScore.map { "\($0)" } ?? "–"
+                            ) { AdvancedReadinessView() }
                             HubLink(
                                 icon: "hourglass",
                                 color: Theme.teal,

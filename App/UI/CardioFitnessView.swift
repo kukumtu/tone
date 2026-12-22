@@ -82,15 +82,15 @@ struct CardioFitnessView: View {
     private func vo2Card(_ a: DayAnalysis) -> some View {
         let points = chartPoints(model.trend(60, endingAt: key) { $0.vo2max })
         let trendColor: Color = a.vo2maxTrend == .rising ? Theme.green : (a.vo2maxTrend == .falling ? Theme.red : Theme.teal)
-        let summary: String = {
-            guard let vo2 = a.vo2max else { return "Needs VO₂max data." }
-            switch a.vo2maxTrend {
-            case .rising: return "VO₂max is trending up over the last 30 days."
-            case .falling: return "VO₂max is trending down over the last 30 days."
-            case .stable: return "VO₂max is stable around \(Int(vo2.rounded())) ml/kg/min."
-            }
+        let readiness = a.readiness
+        let combined: String = {
+            guard let vo2 = a.vo2max, let readiness else { return "Needs VO₂max and readiness data." }
+            if vo2 >= 45 && readiness >= 67 { return "Strong cardiorespiratory fitness with good readiness today." }
+            if readiness >= 67 { return "Recovered and ready to train; current VO₂max estimate is \(Int(vo2.rounded())) ml/kg/min." }
+            if a.vo2maxTrend == .rising { return "Fitness trend is rising, but readiness is limited today — keep intensity moderate." }
+            return "Fitness is stable while readiness is below optimal; prioritize recovery."
         }()
-        return SectionCard("VO₂max Trend", subtitle: "Cardio fitness estimate over the last 60 days.", accent: Theme.accent) {
+        return SectionCard("VO₂max Trend × Recovery", subtitle: "Cardio fitness estimate combined with today's readiness context.", accent: Theme.accent) {
             VStack(alignment: .leading, spacing: 12) {
                 if let vo2 = a.vo2max {
                     HStack(alignment: .firstTextBaseline) {
@@ -110,7 +110,7 @@ struct CardioFitnessView: View {
                         sub: "ml/kg/min",
                         color: trendColor
                     )
-                    Text(summary)
+                    Text(combined)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                     if points.count >= 2 {
@@ -137,6 +137,7 @@ struct CardioFitnessView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     StatTile(label: "Max HR", value: "\(Int(maxHR.rounded()))", sub: "bpm", color: Theme.red)
+                    StatTile(label: "Resting HR", value: "\(Int(rhr.rounded()))", sub: "bpm", color: Theme.teal)
                     StatTile(label: "HR reserve", value: "\(Int(reserve.rounded()))", sub: "bpm", color: Theme.accent)
                 }
 
@@ -162,6 +163,8 @@ struct CardioFitnessView: View {
                         zoneRow(index: index, minutes: minutes)
                     }
                 }
+                InfoRow(label: "Active minutes", value: "\(Int(a.activeMinutes.rounded())) min", color: Theme.textPrimary)
+                InfoRow(label: "Derived active calories", value: "\(Int(a.activeCalories.rounded())) kcal", color: Theme.textPrimary)
             }
         }
     }

@@ -60,8 +60,12 @@ struct SleepArchitectureView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         InfoRow(label: "Time asleep", value: sleep.map { "\(Fmt.hm($0.sleptMinutes)) h" } ?? "–", color: Theme.textPrimary)
                         InfoRow(label: "Sleep need", value: sleep.map { "\(Fmt.hm($0.needMinutes)) h" } ?? "–", color: Theme.textSecondary)
+                        InfoRow(label: "Consistency", value: sleep?.consistency.map { "\(Int($0.rounded()))" } ?? "–", color: Theme.purple)
                         InfoRow(label: "Restorative", value: sleep.map { "\(Int($0.restorativeMinutes.rounded())) min" } ?? "–", color: Theme.teal)
                     }
+                }
+                if let main = record?.mainSleep, !main.stages.isEmpty {
+                    StageDistributionBar(stageMinutes: main.stageMinutes)
                 }
             }
         }
