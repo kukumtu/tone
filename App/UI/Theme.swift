@@ -103,6 +103,23 @@ enum Theme {
         return "High elevation"
     }
 
+    /// Multi-signal strain index (0–100) is centered on 50 = your 30-day baseline.
+    static func strainIndexColor(_ index: Int?) -> Color {
+        guard let index else { return textSecondary }
+        if index < 34 { return green }
+        if index <= 66 { return teal }
+        if index < 80 { return yellow }
+        return red
+    }
+
+    static func strainIndexTitle(_ index: Int?) -> String {
+        guard let index else { return "No data" }
+        if index < 34 { return "Calm" }
+        if index <= 66 { return "Typical" }
+        if index < 80 { return "Elevated" }
+        return "Strained"
+    }
+
     static func hypopneaDetail(_ index: Double?) -> String {
         guard let index else { return "Needs overnight SpO₂ samples" }
         if index < 5 { return "Within typical screening range" }

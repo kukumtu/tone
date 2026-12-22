@@ -193,7 +193,7 @@ If an intraday HR sync has not covered the night, this card shows a hint instead
 | Displayed item | Meaning |
 |---|---|
 | **Strain index (0–100)** | Weighted average of positive deviations: resting HR z (45%), respiration z (35%), skin temperature z (20%; omitted if missing; weights renormalised). Each z is clamped to −1.5…+3. Score = `clamp(50 + weightedZ × 16, 0, 100)`. No reliable baseline for any of the three → no score. |
-| **Badge** | **Calm** (< 34), **Elevated** (34–66), **Strained** (≥ 67). |
+| **Badge** | **Calm** (< 34), **Typical** (34–66, centered around 50 = baseline), **Elevated** (67–79), **Strained** (≥ 80). |
 | **Deviation bars** | The RHR, respiration and temperature z-scores used in the index (see §8.3). |
 
 **Interpretation:** 50 is exactly at your baseline; values above 50 mean combined nocturnal signals are drifting unfavourably. It is a multi-signal strain index, not a clinical stress score.

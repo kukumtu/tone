@@ -301,7 +301,7 @@ struct ANSBalanceView: View {
     // MARK: Multi-signal strain index
 
     private func strainCard(_ a: DayAnalysis) -> some View {
-        let color = Theme.loadColor(a.strainIndex)
+        let color = Theme.strainIndexColor(a.strainIndex)
         let deviationMetrics = a.deviations.filter { ["rhr", "resp", "temp"].contains($0.key) }
         return SectionCard("Stress & Illness Early Warning", subtitle: "Multi-signal deviation score combining resting HR, respiration and skin temperature (when available) into a strain index.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
@@ -315,7 +315,7 @@ struct ANSBalanceView: View {
                             .font(Theme.label(11, .bold))
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
-                        PillBadge(text: index < 34 ? "Calm" : (index < 67 ? "Elevated" : "Strained"), color: color)
+                        PillBadge(text: Theme.strainIndexTitle(index), color: color)
                     }
                     MiniProgressBar(value: Double(index), color: color, height: 9)
                 } else {

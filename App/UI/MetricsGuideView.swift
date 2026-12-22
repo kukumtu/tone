@@ -69,9 +69,9 @@ private enum GuideContent {
                     "85%+: Good.\n\nBelow 70%: Counted as a “Poor sleep” flag.\n\nProjected need shifts with your base sleep need, sleep debt and previous-day strain."
                 ),
                 GuideEntry(
-                    "Strain index (0–100, ANS screen)",
-                    "What it’s saying: “Are my overnight stress signals drifting unfavourably?”",
-                    "50: Exactly at your baseline.\n\nAbove 50: Combined resting HR, respiration and skin temperature are drifting unfavourably.\n\nCalm (below 34) / Elevated (34–66) / Strained (67+). A multi-signal strain index, not a clinical stress score."
+                    "Strain index (0–100, Stress Prediction driver)",
+                    "What it’s saying: “Are my overnight stress signals drifting unfavourably?” It is centered on your own baseline, so 50 is not a high score — it is exactly your 30-day normal.",
+                    "50: Exactly at your 30-day baseline.\n\nBelow 50: Combined resting HR, respiration and skin temperature are drifting favourably (calmer than normal).\n\nAbove 50: They are drifting unfavourably.\n\nBands: Calm (below 34) / Typical, around baseline (34–66) / Elevated (67–79) / Strained (80+). A multi-signal strain index, not a clinical stress score."
                 ),
                 GuideEntry(
                     "Strain Score (0–21) & Daily Strain Target",
