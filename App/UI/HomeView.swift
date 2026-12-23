@@ -261,7 +261,7 @@ struct HomeView: View {
 
             NavigationLink { SleepArchitectureView() } label: {
                 MetricTile(
-                    title: "Breathing /hr",
+                    title: "Oxygen Dips",
                     value: analysis?.hypopneaIndex.map { String(format: "%.1f", $0) } ?? "–",
                     unit: "events/hr",
                     sub: hypopneaSub,

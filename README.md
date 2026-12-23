@@ -4,7 +4,7 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 
 ## Views
 
-1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), RHR, HRV, sleep, activity, confidence, contributor breakdown, 8 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Breathing/hr, Daily Strain, Tone Age) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
+1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), RHR, HRV, sleep, activity, confidence, contributor breakdown, 8 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Oxygen Dips, Daily Strain, Tone Age) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
 2. **ANS Balance & Stress** — HRV/RHR ratio, RSA proxy (with calibrating state until 5 nights), Stress Level Prediction (4 bands, optional personal 90-day quartiles with calibrating state), Overnight HR Recovery vs 30-day averages, multi-signal strain index (50 = baseline), Illness Early Warning, Sleep Efficiency vs RHR Coupling and Strain Alerts (Insights).
 3. **Advanced Readiness** — Parasympathetic Recovery Score ("Rest and Digest") and Sympathetic Load Index ("Fight or Flight") (Insights).
 4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with bedtime notification/Live Activity countdown, Sleep Regularity Index, Sleep vs Physiological Recovery gap, hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
