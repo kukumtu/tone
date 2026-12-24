@@ -183,6 +183,7 @@ public struct DayAnalysis: Sendable {
     public var rhr30: Double? = nil
     public var rhrDriftUp: Bool = false
     public var vo2max: Double? = nil
+    public var vo2maxIsEstimated: Bool = false
     public var vo2maxDelta30: Double? = nil
     public var vo2maxTrend: TrendDirection = .stable
     public var hrrUsagePoints: Double = 0
@@ -676,17 +677,31 @@ public enum AnalyticsEngine {
 
             let vo2Values7 = r7Keys.compactMap { days[$0]?.vo2max }
             let vo2Values30 = r30Keys.compactMap { days[$0]?.vo2max }
-            out.vo2max = record.vo2max ?? vo2Values7.last
-            if let latest = out.vo2max, !vo2Values30.isEmpty {
-                if vo2Values30.count >= 3 {
-                    let avg7 = vo2Values7.isEmpty ? latest : Stats.mean(vo2Values7)
-                    let avg30 = Stats.mean(vo2Values30)
-                    let delta = avg7 - avg30
-                    out.vo2maxDelta30 = delta
-                    if delta > 0.5 { out.vo2maxTrend = .rising }
-                    else if delta < -0.5 { out.vo2maxTrend = .falling }
-                    else { out.vo2maxTrend = .stable }
-                }
+            func hrRatioVO2(for dayKey: String) -> Double? {
+                guard let rhr = days[dayKey]?.restingHR, rhr > 0, maxHR > rhr + 20 else { return nil }
+                return Stats.clamp(15.3 * maxHR / rhr, 15, 80)
+            }
+            if let raw = record.vo2max {
+                out.vo2max = raw
+            } else if let carried = vo2Values7.last {
+                out.vo2max = carried
+            } else if let estimate = hrRatioVO2(for: key) {
+                out.vo2max = estimate
+                out.vo2maxIsEstimated = true
+            }
+            let useMeasuredTrend = vo2Values30.count >= 3
+            let estimateSeries7 = r7Keys.compactMap { days[$0]?.vo2max ?? hrRatioVO2(for: $0) }
+            let estimateSeries30 = r30Keys.compactMap { days[$0]?.vo2max ?? hrRatioVO2(for: $0) }
+            let series7 = useMeasuredTrend ? vo2Values7 : estimateSeries7
+            let series30 = useMeasuredTrend ? vo2Values30 : estimateSeries30
+            if let latest = out.vo2max, series30.count >= 3 {
+                let avg7 = series7.isEmpty ? latest : Stats.mean(series7)
+                let avg30 = Stats.mean(series30)
+                let delta = avg7 - avg30
+                out.vo2maxDelta30 = delta
+                if delta > 0.5 { out.vo2maxTrend = .rising }
+                else if delta < -0.5 { out.vo2maxTrend = .falling }
+                else { out.vo2maxTrend = .stable }
             }
 
             let zones = strains[key]?.zoneMinutes ?? Array(repeating: 0, count: 6)

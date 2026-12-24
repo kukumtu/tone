@@ -81,7 +81,7 @@ struct CardioFitnessView: View {
     // MARK: VO2max
 
     private func vo2Card(_ a: DayAnalysis) -> some View {
-        let points = chartPoints(model.trend(60, endingAt: key) { $0.vo2max })
+        let points = chartPoints(model.analysisTrend(60, endingAt: key) { $0.vo2max })
         let trendColor: Color = a.vo2maxTrend == .rising ? Theme.green : (a.vo2maxTrend == .falling ? Theme.red : Theme.teal)
         let readiness = a.readiness
         let combined: String = {
@@ -91,7 +91,10 @@ struct CardioFitnessView: View {
             if a.vo2maxTrend == .rising { return "Fitness trend is rising, but readiness is limited today — keep intensity moderate." }
             return "Fitness is stable while readiness is below optimal; prioritize recovery."
         }()
-        return SectionCard("VO₂max Trend × Recovery", subtitle: "Cardio fitness estimate combined with today's readiness context.", accent: Theme.accent) {
+        let subtitle = a.vo2maxIsEstimated
+            ? "Estimated from max HR ÷ resting HR (non-run fallback) — not a measured VO₂max."
+            : "Cardio fitness estimate combined with today's readiness context."
+        return SectionCard("VO₂max Trend × Recovery", subtitle: subtitle, accent: Theme.accent) {
             VStack(alignment: .leading, spacing: 12) {
                 if let vo2 = a.vo2max {
                     HStack(alignment: .firstTextBaseline) {
@@ -103,6 +106,9 @@ struct CardioFitnessView: View {
                             .font(Theme.label(11, .bold))
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
+                        if a.vo2maxIsEstimated {
+                            PillBadge(text: "HR-ratio est.", color: Theme.orange)
+                        }
                         PillBadge(text: a.vo2maxTrend.label, color: trendColor)
                     }
                     StatTile(
@@ -117,8 +123,13 @@ struct CardioFitnessView: View {
                     if points.count >= 2 {
                         LineChartView(points: points, color: Theme.accent, height: 130)
                     }
+                    if a.vo2maxIsEstimated {
+                        Text("No run-based VO₂max found in Google Health. Fallback: 15.3 × max HR ÷ resting HR (Uth–Sørensen HR-ratio estimate) — a rough fitness estimate, not a clinical VO₂max test.")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Theme.textTertiary)
+                    }
                 } else {
-                    EmptyDataHint(text: "No VO₂max estimate in Google Health for this period.")
+                    EmptyDataHint(text: "No VO₂max in Google Health and no resting HR for an HR-ratio fallback.")
                 }
             }
         }
