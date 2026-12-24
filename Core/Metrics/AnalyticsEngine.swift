@@ -477,7 +477,7 @@ public enum AnalyticsEngine {
                 let elevation = Stats.clamp(tempZ ?? 0, 0, 3) / 3 * 100
                 sympComponents.append(SympatheticComponent(
                     key: "temp", label: "Skin temperature",
-                    valueText: String(format: "%.2f °C", temp),
+                    valueText: String(format: "%.2f °F", Stats.fahrenheit(temp)),
                     detail: tempZ.map { String(format: "%+.1fσ vs baseline", $0) } ?? "Calibrating baseline",
                     load: elevation
                 ))
