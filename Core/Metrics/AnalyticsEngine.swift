@@ -853,36 +853,49 @@ public enum AnalyticsEngine {
                 out.hypopneaThreshold = breathing.threshold
             }
 
-            // Energy Bank: rolling reserve (0–100). Recharge from sleep,
-            // physiological recovery and readiness; drain from daily strain,
-            // stress, recovery debt and ACWR spikes.
-            let sleepPerfCharge = (sleepAnalysis?.hasData == true)
-                ? Stats.clamp(sleepPerformance ?? 0, 0, 100) / 100 * 12
-                : 0
+            // Energy Bank: rolling reserve (0–100), anchored around a neutral 50
+            // with gentle daily re-centering so it doesn't drift to 0/100.
+            // Surpluses recharge; deficits drain. Sleep, recovery and readiness
+            // are measured versus neutral targets, strain/stress/debt versus
+            // modest baselines.
             let recoveryValue = out.physiologicalRecovery ?? out.parasympatheticScore ?? out.readiness
-            let recoveryCharge = recoveryValue.map { Stats.clamp(Double($0), 0, 100) / 100 * 8 } ?? 0
-            let readinessCharge = out.readiness.map { Stats.clamp(Double($0), 0, 100) / 100 * 5 } ?? 0
-            let chargeRaw = sleepPerfCharge + recoveryCharge + readinessCharge
-
             let strainValue = strains[key]?.strain ?? 0
-            let strainDrainRaw = Stats.clamp(strainValue, 0, 21) / 21 * 14
-            let stressDrainRaw = Double(out.stressPrediction ?? 0) / 100 * 5
-            let debtDrainRaw = Double(out.recoveryDebt ?? 0) / 100 * 3
-            let acwrDrainRaw: Double = {
-                guard let acwr = out.acwr else { return 0 }
-                return Stats.clamp((acwr - 1.25) / 0.25, 0, 1) * 6
-            }()
-            let drainRaw = strainDrainRaw + stressDrainRaw + debtDrainRaw + acwrDrainRaw
-
             let hasEnergySignal = out.readiness != nil
                 || recoveryValue != nil
                 || sleepAnalysis?.hasData == true
                 || strainValue > 0
                 || out.stressPrediction != nil
             if hasEnergySignal {
-                let charge = chargeRaw * 0.52
-                let drain = drainRaw * 1.2
-                energyBankBalance = Stats.clamp(energyBankBalance + charge - drain, 0, 100)
+                var charge = 0.0
+                var drain = 0.0
+                func addSurplus(_ value: Double) {
+                    if value >= 0 { charge += value } else { drain += -value }
+                }
+                if sleepAnalysis?.hasData == true, let sleepPerf = sleepPerformance {
+                    addSurplus((Stats.clamp(sleepPerf, 0, 100) - 80) * 0.12)
+                }
+                if let recoveryValue {
+                    addSurplus((Double(recoveryValue) - 50) * 0.10)
+                }
+                if let readiness = out.readiness {
+                    addSurplus((Double(readiness) - 55) * 0.08)
+                }
+                addSurplus(-(strainValue - 8.0) * 0.35)
+                if let stress = out.stressPrediction {
+                    addSurplus(-(Double(stress) - 25.0) * 0.06)
+                }
+                if let debt = out.recoveryDebt {
+                    addSurplus(-(Double(debt) - 20.0) * 0.05)
+                }
+                if let acwr = out.acwr, acwr > 1.3 {
+                    addSurplus(-Stats.clamp((acwr - 1.3) / 0.2, 0, 1) * 1.5)
+                }
+                let delta = charge - drain
+                energyBankBalance = Stats.clamp(
+                    energyBankBalance + delta + (50 - energyBankBalance) * 0.03,
+                    0,
+                    100
+                )
                 out.energyCharge = charge
                 out.energyDrain = drain
                 out.energyBank = Int(energyBankBalance.rounded())
