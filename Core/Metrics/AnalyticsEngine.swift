@@ -177,6 +177,9 @@ public struct DayAnalysis: Sendable {
     public var sleepLatencyMinutes: Double? = nil
     public var sleepLatencyBaseline: Double? = nil
     public var sleepLatencyBaselineNights: Int = 0
+    public var soundSleepMinutes: Double? = nil
+    public var soundSleepBaseline: Double? = nil
+    public var soundSleepBaselineNights: Int = 0
     public var stageHR: StageHR? = nil
     public var remHRZ: Double? = nil
     public var remHRElevated: Bool = false
@@ -619,6 +622,12 @@ public enum AnalyticsEngine {
             out.sleepLatencyBaselineNights = priorLatency.count
             if priorLatency.count >= 5 {
                 out.sleepLatencyBaseline = Stats.mean(Array(priorLatency.suffix(baselineWindowDays)))
+            }
+            out.soundSleepMinutes = sleepAnalysis?.soundSleepMinutes
+            let priorSound = history.compactMap { sleep[$0.date]?.soundSleepMinutes }
+            out.soundSleepBaselineNights = priorSound.count
+            if priorSound.count >= 5 {
+                out.soundSleepBaseline = Stats.mean(Array(priorSound.suffix(baselineWindowDays)))
             }
 
             let rawNight = nights[key]

@@ -45,6 +45,7 @@ public struct SleepAnalysis: Sendable {
     public let bedTime: Date?
     public let wakeTime: Date?
     public let sleepLatencyMinutes: Double?
+    public let soundSleepMinutes: Double?
     public let hasData: Bool
 
     public var restorativeMinutes: Double {
@@ -188,6 +189,15 @@ public enum SleepEngine {
                 latency = nil
             }
 
+            let soundSleep: Double?
+            if let main,
+               let firstDeep = main.stages.filter({ $0.stage == .deep }).min(by: { $0.start < $1.start }) {
+                let minutes = firstDeep.start.timeIntervalSince(main.start) / 60
+                soundSleep = minutes > 0.5 ? minutes : nil
+            } else {
+                soundSleep = nil
+            }
+
             result[key] = SleepAnalysis(
                 dateKey: key,
                 sleptMinutes: slept,
@@ -201,6 +211,7 @@ public enum SleepEngine {
                 bedTime: main?.start,
                 wakeTime: main?.end,
                 sleepLatencyMinutes: latency,
+                soundSleepMinutes: soundSleep,
                 hasData: hasData
             )
         }

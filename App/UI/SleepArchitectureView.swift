@@ -23,6 +23,7 @@ struct SleepArchitectureView: View {
                     }
                     sleepPlannerCard()
                     sleepLatencyCard(a)
+                    soundSleepCard(a)
                     regularityCard(a)
                     gapCard(a)
                     hypopneaCard(a)
@@ -206,31 +207,34 @@ struct SleepArchitectureView: View {
         }
     }
 
-    private func sleepLatencyCard(_ a: DayAnalysis) -> some View {
-        let latency = a.sleepLatencyMinutes
-        let baseline = a.sleepLatencyBaseline
-        let delta = latency.flatMap { l in baseline.map { l - $0 } }
-        let classification: (label: String, color: Color, detail: String) = {
-            guard let latency, let baseline else {
-                return ("Calibrating", Theme.yellow, "Needs 5 prior main-sleep nights with onset data for a 30-day average.")
-            }
-            let delta = latency - baseline
-            if delta <= -5 { return ("Fast", Theme.green, "At least 5 min faster than your 30-day average.") }
-            if delta >= 10 { return ("Late", Theme.orange, "At least 10 min slower than your 30-day average.") }
-            return ("Normal", Theme.teal, "Within your usual range around the 30-day average.")
-        }()
-        let accent = latency == nil ? Theme.textSecondary : classification.color
-        return SectionCard(
-            "Time to Fall Asleep",
-            subtitle: "How long it took to fall asleep after bedtime — main sleep only, naps excluded.",
-            accent: accent
-        ) {
-            if let latency {
+    private func sleepTimingClassification(minutes: Double?, baseline: Double?) -> (label: String, color: Color) {
+        guard let minutes, let baseline else { return ("Calibrating", Theme.yellow) }
+        let delta = minutes - baseline
+        if delta <= -5 { return ("Fast", Theme.green) }
+        if delta >= 10 { return ("Late", Theme.orange) }
+        return ("Normal", Theme.teal)
+    }
+
+    private func sleepTimingCard(
+        title: String,
+        valueLabel: String,
+        subtitle: String,
+        minutes: Double?,
+        baseline: Double?,
+        baselineNights: Int,
+        emptyHint: String,
+        footnote: String
+    ) -> some View {
+        let delta = minutes.flatMap { m in baseline.map { m - $0 } }
+        let classification = sleepTimingClassification(minutes: minutes, baseline: baseline)
+        let accent = minutes == nil ? Theme.textSecondary : classification.color
+        return SectionCard(title, subtitle: subtitle, accent: accent) {
+            if let minutes {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                                Text("\(Int(latency.rounded()))")
+                                Text("\(Int(minutes.rounded()))")
                                     .font(Theme.display(40, .black))
                                     .monospacedDigit()
                                     .foregroundStyle(classification.color)
@@ -238,7 +242,7 @@ struct SleepArchitectureView: View {
                                     .font(Theme.label(11, .bold))
                                     .foregroundStyle(Theme.textSecondary)
                             }
-                            Text("Time to fall asleep")
+                            Text(valueLabel)
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                         }
@@ -256,23 +260,46 @@ struct SleepArchitectureView: View {
                                         .foregroundStyle(classification.color)
                                 }
                             } else {
-                                Text("Calibrating — \(min(a.sleepLatencyBaselineNights, 5))/5 nights")
+                                Text("Calibrating — \(min(baselineNights, 5))/5 nights")
                                     .font(Theme.label(10, .semibold))
                                     .foregroundStyle(Theme.yellow)
                             }
                         }
                     }
-                    Text(classification.detail)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Theme.textSecondary)
-                    Text("Fast = at least 5 min quicker than your 30-day average · Late = at least 10 min slower · Normal = in between. Uses Google Health minutes-to-fall-asleep when > 0; otherwise leading awake/restless time before the first asleep stage; 0 or missing is treated as no onset data (not included in the average).")
+                    Text(footnote)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                 }
             } else {
-                EmptyDataHint(text: "No onset data for this main sleep — Google Health returned 0/missing minutes-to-fall-asleep and there is no leading awake/restless stage before sleep. Naps are excluded.")
+                EmptyDataHint(text: emptyHint)
             }
         }
+    }
+
+    private func sleepLatencyCard(_ a: DayAnalysis) -> some View {
+        sleepTimingCard(
+            title: "Time to Fall Asleep",
+            valueLabel: "Time to fall asleep",
+            subtitle: "How long it took to fall asleep after bedtime — main sleep only, naps excluded.",
+            minutes: a.sleepLatencyMinutes,
+            baseline: a.sleepLatencyBaseline,
+            baselineNights: a.sleepLatencyBaselineNights,
+            emptyHint: "No onset data for this main sleep — Google Health returned 0/missing minutes-to-fall-asleep and there is no leading awake/restless stage before sleep. Naps are excluded.",
+            footnote: "Uses Google Health minutes-to-fall-asleep when > 0; otherwise leading awake/restless time before the first asleep stage; 0 or missing is treated as no onset data."
+        )
+    }
+
+    private func soundSleepCard(_ a: DayAnalysis) -> some View {
+        sleepTimingCard(
+            title: "Time to Sound Sleep",
+            valueLabel: "Time to first Deep sleep",
+            subtitle: "How long from sleep onset to your first Deep sleep stage — main sleep only, naps excluded.",
+            minutes: a.soundSleepMinutes,
+            baseline: a.soundSleepBaseline,
+            baselineNights: a.soundSleepBaselineNights,
+            emptyHint: "No Deep sleep stage recorded for this main sleep, so time to sound sleep is unavailable. Naps are excluded.",
+            footnote: "Time from main-sleep onset to the first Deep stage. Tags compare with your 30-day average (Fast ≥5 min quicker, Late ≥10 min slower, Normal in between)."
+        )
     }
 
     private func regularityCard(_ a: DayAnalysis) -> some View {

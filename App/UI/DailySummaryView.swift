@@ -96,6 +96,15 @@ enum DailySummaryBuilder {
             }
             lines.append(latencyLine)
         }
+        if let sound = analysis?.soundSleepMinutes {
+            var soundLine = "- Time to sound sleep (first Deep): \(Int(sound.rounded())) min"
+            if let baseline = analysis?.soundSleepBaseline {
+                let delta = sound - baseline
+                let label = delta <= -5 ? "Fast" : (delta >= 10 ? "Late" : "Normal")
+                soundLine += " (30-day avg \(Int(baseline.rounded())) min, \(String(format: "%+.0f", delta)) min, \(label))"
+            }
+            lines.append(soundLine)
+        }
         if let planner, let bedtime = planner.recommendedBedtimeMinutes {
             let wake = planner.habitualWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–"
             lines.append("- Tonight's plan: sleep need \(Fmt.hm(planner.projectedNeedMinutes)) h, recommended bedtime \(Fmt.clockFromMinutes(bedtime)), habitual wake \(wake)")
