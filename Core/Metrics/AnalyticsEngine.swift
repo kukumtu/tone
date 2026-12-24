@@ -324,7 +324,16 @@ public enum AnalyticsEngine {
             let rhrBase = Stats.baseline(Array(history.compactMap { $0.restingHR }.suffix(baselineWindowDays)))
             let respBase = Stats.baseline(Array(history.compactMap { $0.respiratoryRate }.suffix(baselineWindowDays)))
             let tempBase = Stats.baseline(Array(history.compactMap { $0.bodyTemp }.suffix(baselineWindowDays)))
-            let stepsBase = Stats.baseline(Array(history.compactMap { $0.steps.map(Double.init) }.suffix(baselineWindowDays)))
+            // Readiness activity uses the previous completed day's steps so
+            // morning readiness isn't penalized for 0 steps so far today.
+            let activitySteps = days[DayKey.addDays(key, -1)]?.steps
+            let activityBaselineKeys = DayKey.keys(
+                from: DayKey.addDays(key, -(baselineWindowDays + 1)),
+                to: DayKey.addDays(key, -2)
+            )
+            let stepsBase = Stats.baseline(Array(activityBaselineKeys.compactMap {
+                days[$0]?.steps.map(Double.init)
+            }.suffix(baselineWindowDays)))
             let sleepPerfBase = Stats.baseline(Array(historyKeys.compactMap { sleep[$0]?.hasData == true ? sleep[$0]?.performance : nil }.suffix(baselineWindowDays)))
 
             // Confidence from HRV nights available in the trailing 30 days.
@@ -344,7 +353,7 @@ public enum AnalyticsEngine {
             let rhrZ = zScore(record.restingHR, baseline: rhrBase, minSD: 0.8)
             let respZ = zScore(record.respiratoryRate, baseline: respBase, minSD: 0.25)
             let tempZ = zScore(record.bodyTemp, baseline: tempBase, minSD: 0.15)
-            let stepsZ = zScore(record.steps.map(Double.init), baseline: stepsBase, minSD: 300)
+            let stepsZ = zScore(activitySteps.map(Double.init), baseline: stepsBase, minSD: 300)
 
             // Health-oriented contributor scores (0–100, higher is better).
             let hrvScore: Double? = record.hrvRmssd == nil ? nil : (hrvZ.map { Stats.logistic($0 * 1.1) * 100 } ?? 50)
@@ -357,8 +366,8 @@ public enum AnalyticsEngine {
             let sleepEfficiency: Double? = sleepAnalysis?.efficiency ?? record.mainSleep?.efficiency
             let sleepScore = sleepPerformance.map { Stats.clamp($0, 0, 100) }
 
-            let stepsGoalScore = record.steps.map { Stats.clamp(Double($0) / 9000.0 * 100, 0, 100) }
-            let activityScore: Double? = record.steps == nil ? nil : (stepsZ.map { Stats.logistic($0 * 0.8) * 100 } ?? stepsGoalScore)
+            let stepsGoalScore = activitySteps.map { Stats.clamp(Double($0) / 9000.0 * 100, 0, 100) }
+            let activityScore: Double? = activitySteps == nil ? nil : (stepsZ.map { Stats.logistic($0 * 0.8) * 100 } ?? stepsGoalScore)
 
             var contributors: [ContributorScore] = []
             if let hrv = record.hrvRmssd, let score = hrvScore {
@@ -389,8 +398,8 @@ public enum AnalyticsEngine {
                     weight: readinessWeights["sleep"] ?? 0, zone: .higherIsBetter(score), detail: detail
                 ))
             }
-            if let steps = record.steps, let score = activityScore {
-                let detail = stepsBase.map { "30d avg \(fmt0($0.mean)) steps" } ?? "Daily steps"
+            if let steps = activitySteps, let score = activityScore {
+                let detail = stepsBase.map { "Previous day · 30d avg \(fmt0($0.mean)) steps" } ?? "Previous day steps"
                 contributors.append(ContributorScore(
                     key: "activity", label: "Activity", valueText: "\(steps) steps", score: score,
                     weight: readinessWeights["activity"] ?? 0, zone: .higherIsBetter(score), detail: detail
@@ -773,7 +782,7 @@ public enum AnalyticsEngine {
                     detail: "Positive = better than baseline"
                 ))
             }
-            if let steps = record.steps, let z = stepsZ, let base = stepsBase {
+            if let steps = activitySteps, let z = stepsZ, let base = stepsBase {
                 let score = stepsGoalScore ?? 50
                 deviations.append(DeviationMetric(
                     key: "activity", label: "Steps",
@@ -781,7 +790,7 @@ public enum AnalyticsEngine {
                     baselineText: String(format: "avg %.0f", base.mean),
                     z: z, higherIsBetter: true, healthyScore: score,
                     zone: .higherIsBetter(score),
-                    detail: "Positive = above baseline"
+                    detail: "Previous day · Positive = above baseline"
                 ))
             }
             out.deviations = deviations

@@ -35,6 +35,7 @@ Individual screens are 1179×2556 iPhone-ratio mockups; the overview collage is 
 - **Personal baselines**: every comparison uses the trailing 30 days, excluding the current night; baseline-dependent scores show calibrating states when history is insufficient.
 - **Trend-based alerts**: illness flag requires +RHR, +respiration and −HRV on 2+ consecutive nights; a single unusual night never triggers it.
 - **Sleep**: main sleep drives hypnogram/stages/regularity/overnight HR; naps count toward time asleep, sleep performance and sleep debt.
+- **Readiness activity**: the Activity contributor uses the previous completed day's steps, so morning readiness isn't penalized for 0 steps so far today.
 - **Confidence scoring**: fewer than 7 HRV nights marks ANS/composite readiness as low confidence; 7–13 moderate; 14+ high.
 - **Stress bands**: Stress Level Prediction uses Relaxed 0–19 / Normal 20–39 / Moderate 40–66 / High 67–100, with optional personal 90-day quartile bands (calibrating until 30 days).
 - **On-device only**: JSON in Application Support, no server, no analytics.
