@@ -333,7 +333,10 @@ public final class HealthAPIClient: @unchecked Sendable {
         let id = (point["name"] as? String) ?? "sleep-\(Int(start.timeIntervalSince1970))"
         let metadata = (payload["metadata"] as? [String: Any]) ?? [:]
         let isMain = (metadata["mainSleep"] as? Bool) ?? (payload["isMainSleep"] as? Bool) ?? false
-        let minutesToFallAsleep = JSONExtract.firstDouble(in: summary, keys: ["minutesToFallAsleep"])
+        // Treat 0 as missing: Google sometimes returns 0 for stage-based sleep
+        // where latency isn't populated, which would otherwise poison averages.
+        let rawLatency = JSONExtract.firstDouble(in: summary, keys: ["minutesToFallAsleep"])
+        let minutesToFallAsleep = rawLatency.flatMap { $0 > 0.5 ? $0 : nil }
 
         return SleepSession(
             id: id,

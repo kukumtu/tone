@@ -265,12 +265,12 @@ struct SleepArchitectureView: View {
                     Text(classification.detail)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
-                    Text("Fast = at least 5 min quicker than your 30-day average · Late = at least 10 min slower · Normal = in between. Uses Google Health minutes-to-fall-asleep, or bedtime to first asleep stage when that field is missing.")
+                    Text("Fast = at least 5 min quicker than your 30-day average · Late = at least 10 min slower · Normal = in between. Uses Google Health minutes-to-fall-asleep when > 0; otherwise leading awake/restless time before the first asleep stage; 0 or missing is treated as no onset data (not included in the average).")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                 }
             } else {
-                EmptyDataHint(text: "Needs main-sleep onset data. Sync sleep or check Google Health sleep stages for this night.")
+                EmptyDataHint(text: "No onset data for this main sleep — Google Health returned 0/missing minutes-to-fall-asleep and there is no leading awake/restless stage before sleep. Naps are excluded.")
             }
         }
     }

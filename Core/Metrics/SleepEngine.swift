@@ -173,10 +173,14 @@ public enum SleepEngine {
 
             let latency: Double?
             if let main {
-                if let explicit = main.minutesToFallAsleep, explicit >= 0 {
+                if let explicit = main.minutesToFallAsleep, explicit > 0.5 {
                     latency = explicit
                 } else if let firstAsleep = main.stages.filter({ $0.stage.isAsleep }).min(by: { $0.start < $1.start }) {
-                    latency = max(0, firstAsleep.start.timeIntervalSince(main.start) / 60)
+                    // Leading awake/restless time before the first asleep stage;
+                    // if the session starts exactly at sleep onset this is 0 and
+                    // latency is genuinely unavailable.
+                    let minutes = firstAsleep.start.timeIntervalSince(main.start) / 60
+                    latency = minutes > 0.5 ? minutes : nil
                 } else {
                     latency = nil
                 }
