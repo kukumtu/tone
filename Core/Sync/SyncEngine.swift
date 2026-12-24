@@ -321,6 +321,18 @@ public final class SyncEngine: @unchecked Sendable {
             for workout in workouts {
                 byDay[DayKey.string(from: workout.start), default: []].append(workout)
             }
+            for key in byDay.keys {
+                byDay[key] = Self.dedupeWorkouts(byDay[key] ?? [])
+            }
+            let fetchedKeys = Set(byDay.keys)
+            // Reconcile: clear stale workouts for days in this sync window that
+            // no longer have any sessions in Google Health (e.g. deleted auto entries).
+            for key in DayKey.keys(from: startKey, to: todayKey) where !fetchedKeys.contains(key) {
+                if var existing = days[key], !existing.workouts.isEmpty {
+                    existing.workouts = []
+                    days[key] = existing
+                }
+            }
             for (key, list) in byDay {
                 update(key) { $0.workouts = list.sorted { $0.start < $1.start } }
             }
@@ -464,6 +476,36 @@ public final class SyncEngine: @unchecked Sendable {
     }
 
     // MARK: - Helfer
+
+    /// Drops duplicate/overlapping workout sessions (e.g. manual "Spinning" +
+    /// auto "Bike" for the same session). Keeps the longer/more complete entry.
+    public static func dedupeWorkouts(_ workouts: [Workout]) -> [Workout] {
+        let sorted = workouts.sorted { $0.start < $1.start }
+        var kept: [Workout] = []
+        for workout in sorted {
+            guard workout.end > workout.start else {
+                kept.append(workout)
+                continue
+            }
+            let duration = workout.durationMinutes
+            if let index = kept.firstIndex(where: { existing in
+                let overlapStart = max(existing.start, workout.start)
+                let overlapEnd = min(existing.end, workout.end)
+                let overlapMinutes = overlapEnd.timeIntervalSince(overlapStart) / 60
+                guard overlapMinutes > 0 else { return false }
+                let shorter = min(existing.durationMinutes, duration)
+                return shorter > 0 && overlapMinutes / shorter >= 0.5
+            }) {
+                let existing = kept[index]
+                if duration > existing.durationMinutes + 5 {
+                    kept[index] = workout
+                }
+            } else {
+                kept.append(workout)
+            }
+        }
+        return kept.sorted { $0.start < $1.start }
+    }
 
     /// Gruppiert Samples nach Aufwach-Tag (Nacht-Zuordnung via +6h-Verschiebung).
     public static func groupByNight(_ samples: [SamplePoint]) -> [String: [Double]] {

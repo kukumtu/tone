@@ -338,7 +338,21 @@ final class AppModel {
 
     // MARK: - Recompute
 
+    private func dedupeStoredWorkouts() {
+        var changed = false
+        for key in Array(store.days.keys) {
+            guard let record = store.days[key], record.workouts.count > 1 else { continue }
+            let cleaned = SyncEngine.dedupeWorkouts(record.workouts)
+            if cleaned.count != record.workouts.count {
+                store.update(key) { $0.workouts = cleaned }
+                changed = true
+            }
+        }
+        if changed { store.save() }
+    }
+
     func recomputeAll() {
+        dedupeStoredWorkouts()
         hasData = !store.days.isEmpty
         let currentToday = DayKey.today()
         if currentToday != todayKey {
