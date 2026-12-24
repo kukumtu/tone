@@ -34,9 +34,9 @@ struct HomeView: View {
                 if let a = analysis, !a.anomalyFlags.isEmpty, a.anomalyFlags.count >= 2 {
                     warningBanner(a.anomalyFlags)
                 }
-                energyBankCard
                 quickMetrics
                 contributorsCard
+                energyBankCard
                 journalCard
                 footer
             }
