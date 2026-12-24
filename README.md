@@ -10,7 +10,7 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with bedtime notification/Live Activity countdown, Sleep Regularity Index, Sleep vs Physiological Recovery gap, hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
 5. **Cardio & Fitness** — resting HR 7/30-day drift, VO₂max trend × recovery context, heart-rate reserve usage with active minutes/calories (Insights).
 6. **Behavioral & Environmental** — with/without correlations for alcohol, late meals, caffeine, stress, sex, illness, screens, workouts, travel, room temperature and altitude (Insights).
-7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, Energy Bank detail, 7/30-day readiness trend and daily training load (Trends).
+7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, 7/30-day readiness trend and daily training load (Trends).
 8. **Readiness Radar** — radar chart of RHR, respiration, sleep, HRV and activity vs personal baseline (Trends).
 9. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
 

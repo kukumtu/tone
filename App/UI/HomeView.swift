@@ -178,8 +178,7 @@ struct HomeView: View {
         let drain = analysis?.energyDrain ?? 0
         let delta = charge - drain
         let color: Color = bank.map { $0 >= 67 ? Theme.green : ($0 >= 34 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
-        return NavigationLink { TrainingRecoveryView() } label: {
-            SectionCard("Energy Bank", subtitle: "Rolling energy reserve relative to your 30-day readiness baseline.", accent: color) {
+        return SectionCard("Energy Bank", subtitle: "Rolling energy reserve relative to your 30-day readiness baseline.", accent: color) {
                 if let bank {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 8) {
@@ -223,8 +222,6 @@ struct HomeView: View {
                     EmptyDataHint(text: "Energy Bank needs at least one readiness, recovery, sleep or strain signal.")
                 }
             }
-        }
-        .buttonStyle(.plain)
     }
 
     private func readinessRangeRow(_ label: String, _ range: String, _ color: Color, active: Bool) -> some View {

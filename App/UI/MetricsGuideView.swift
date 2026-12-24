@@ -56,7 +56,7 @@ private enum GuideContent {
                 GuideEntry(
                     "Energy Bank (0–100)",
                     "What it’s saying: “How much energy reserve do I have banked across days?” It starts from your prior 30-day average readiness (clamped 25–75; fallback 50 until 7 readiness days) and rolls forward day by day. Sleep performance, physiological recovery and above-baseline readiness recharge it; daily strain, predicted stress, recovery debt and ACWR spikes drain it.",
-                    "Higher (green, 67%+): Well charged — good sleep and recovery are outpacing load and stress.\n\nMiddle (yellow, 34–66%): Moderate reserve — load/stress is keeping up with recovery.\n\nLow (red, below 34%): Running low — multiple drains or poor recharge are depleting the bank.\n\nShown on Home below Overall Readiness as a segmented battery bar with percentage, and in Training & Recovery with charged/drained details. Custom heuristic, not a clinical or Bevel-derived formula."
+                    "Higher (green, 67%+): Well charged — good sleep and recovery are outpacing load and stress.\n\nMiddle (yellow, 34–66%): Moderate reserve — load/stress is keeping up with recovery.\n\nLow (red, below 34%): Running low — multiple drains or poor recharge are depleting the bank.\n\nShown on Home below Overall Readiness as a segmented battery bar with percentage. Custom heuristic, not a clinical or Bevel-derived formula."
                 ),
                 GuideEntry(
                     "Recovery Debt (0–100)",

@@ -36,7 +36,6 @@ struct TrainingRecoveryView: View {
                     strainCard(a)
                     acwrCard(a)
                     debtCard(a)
-                    energyBankCard(a)
                     readinessTrendCard(a)
                     dailyLoadCard()
                 } else {
