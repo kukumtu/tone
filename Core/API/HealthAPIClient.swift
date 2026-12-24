@@ -333,6 +333,7 @@ public final class HealthAPIClient: @unchecked Sendable {
         let id = (point["name"] as? String) ?? "sleep-\(Int(start.timeIntervalSince1970))"
         let metadata = (payload["metadata"] as? [String: Any]) ?? [:]
         let isMain = (metadata["mainSleep"] as? Bool) ?? (payload["isMainSleep"] as? Bool) ?? false
+        let minutesToFallAsleep = JSONExtract.firstDouble(in: summary, keys: ["minutesToFallAsleep"])
 
         return SleepSession(
             id: id,
@@ -340,6 +341,7 @@ public final class HealthAPIClient: @unchecked Sendable {
             end: end,
             minutesAsleep: minutesAsleep ?? 0,
             minutesAwake: minutesAwake ?? 0,
+            minutesToFallAsleep: minutesToFallAsleep,
             stages: stages,
             isMainSleep: isMain
         )

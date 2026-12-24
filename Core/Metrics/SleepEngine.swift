@@ -44,6 +44,7 @@ public struct SleepAnalysis: Sendable {
     public let stageMinutes: [SleepStage: Double]
     public let bedTime: Date?
     public let wakeTime: Date?
+    public let sleepLatencyMinutes: Double?
     public let hasData: Bool
 
     public var restorativeMinutes: Double {
@@ -170,6 +171,19 @@ public enum SleepEngine {
                 stageMinutes = [.light: main.minutesAsleep]
             }
 
+            let latency: Double?
+            if let main {
+                if let explicit = main.minutesToFallAsleep, explicit >= 0 {
+                    latency = explicit
+                } else if let firstAsleep = main.stages.filter({ $0.stage.isAsleep }).min(by: { $0.start < $1.start }) {
+                    latency = max(0, firstAsleep.start.timeIntervalSince(main.start) / 60)
+                } else {
+                    latency = nil
+                }
+            } else {
+                latency = nil
+            }
+
             result[key] = SleepAnalysis(
                 dateKey: key,
                 sleptMinutes: slept,
@@ -182,6 +196,7 @@ public enum SleepEngine {
                 stageMinutes: stageMinutes,
                 bedTime: main?.start,
                 wakeTime: main?.end,
+                sleepLatencyMinutes: latency,
                 hasData: hasData
             )
         }

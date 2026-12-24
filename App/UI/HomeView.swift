@@ -36,7 +36,6 @@ struct HomeView: View {
                 }
                 quickMetrics
                 contributorsCard
-                energyBankCard
                 journalCard
                 footer
             }
@@ -170,58 +169,6 @@ struct HomeView: View {
                 }
             }
         }
-    }
-
-    private var energyBankCard: some View {
-        let bank = analysis?.energyBank
-        let charge = analysis?.energyCharge ?? 0
-        let drain = analysis?.energyDrain ?? 0
-        let delta = charge - drain
-        let color: Color = bank.map { $0 >= 67 ? Theme.green : ($0 >= 34 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
-        return SectionCard("Energy Bank", subtitle: "Rolling energy reserve relative to your 30-day readiness baseline.", accent: color) {
-                if let bank {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            Text(bank >= 67 ? "Well charged" : (bank >= 34 ? "Moderate reserve" : "Running low"))
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Theme.textPrimary)
-                            Spacer(minLength: 6)
-                            PillBadge(text: String(format: "%+.1f today", delta), color: delta >= 0 ? Theme.green : Theme.orange)
-                        }
-                        HStack(spacing: 8) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(Theme.green)
-                                Text(String(format: "+%.1f charged", charge))
-                                    .font(Theme.label(10, .semibold))
-                                    .foregroundStyle(Theme.green)
-                            }
-                            Spacer(minLength: 4)
-                            HStack(spacing: 4) {
-                                Image(systemName: "minus.circle.fill")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(Theme.orange)
-                                Text(String(format: "−%.1f drained", drain))
-                                    .font(Theme.label(10, .semibold))
-                                    .foregroundStyle(Theme.orange)
-                            }
-                        }
-                        HStack(spacing: 8) {
-                            Image(systemName: "bolt.fill")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Theme.yellow)
-                            SegmentedBatteryBar(percent: Double(bank), color: color)
-                            Text("\(bank)%")
-                                .font(Theme.display(20, .heavy))
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.textPrimary)
-                        }
-                    }
-                } else {
-                    EmptyDataHint(text: "Energy Bank needs at least one readiness, recovery, sleep or strain signal.")
-                }
-            }
     }
 
     private func readinessRangeRow(_ label: String, _ range: String, _ color: Color, active: Bool) -> some View {

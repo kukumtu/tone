@@ -41,16 +41,6 @@ enum DailySummaryBuilder {
         }
         lines.append("")
 
-        lines.append("ENERGY BANK")
-        if let bank = analysis?.energyBank {
-            let charge = String(format: "%.1f", analysis?.energyCharge ?? 0)
-            let drain = String(format: "%.1f", analysis?.energyDrain ?? 0)
-            lines.append("- Energy Bank: \(bank)% · charged +\(charge) / drained −\(drain) today")
-        } else {
-            lines.append("- Energy Bank: no data")
-        }
-        lines.append("")
-
         lines.append("RECOVERY SIGNALS")
         lines.append("- Resting HR: \(num(record?.restingHR, digits: 0, unit: " bpm"))")
         lines.append("- HRV (RMSSD): \(num(record?.hrvRmssd, digits: 0, unit: " ms"))")
@@ -97,6 +87,15 @@ enum DailySummaryBuilder {
             lines.append("- No sleep data.")
         }
         lines.append("- Sleep regularity (SRI): \(analysis?.sleepRegularity.map { "\(Int($0.rounded()))/100" } ?? "–")")
+        if let latency = analysis?.sleepLatencyMinutes {
+            var latencyLine = "- Time to fall asleep: \(Int(latency.rounded())) min"
+            if let baseline = analysis?.sleepLatencyBaseline {
+                let delta = latency - baseline
+                let label = delta <= -5 ? "Fast" : (delta >= 10 ? "Late" : "Normal")
+                latencyLine += " (30-day avg \(Int(baseline.rounded())) min, \(String(format: "%+.0f", delta)) min, \(label))"
+            }
+            lines.append(latencyLine)
+        }
         if let planner, let bedtime = planner.recommendedBedtimeMinutes {
             let wake = planner.habitualWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–"
             lines.append("- Tonight's plan: sleep need \(Fmt.hm(planner.projectedNeedMinutes)) h, recommended bedtime \(Fmt.clockFromMinutes(bedtime)), habitual wake \(wake)")

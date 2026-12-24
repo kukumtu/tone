@@ -54,6 +54,7 @@ public struct SleepSession: Codable, Hashable, Sendable {
     public var end: Date
     public var minutesAsleep: Double
     public var minutesAwake: Double
+    public var minutesToFallAsleep: Double?
     public var stages: [StageSpan]
     public var isMainSleep: Bool
 
@@ -63,6 +64,7 @@ public struct SleepSession: Codable, Hashable, Sendable {
         end: Date,
         minutesAsleep: Double,
         minutesAwake: Double,
+        minutesToFallAsleep: Double? = nil,
         stages: [StageSpan] = [],
         isMainSleep: Bool = true
     ) {
@@ -71,6 +73,7 @@ public struct SleepSession: Codable, Hashable, Sendable {
         self.end = end
         self.minutesAsleep = minutesAsleep
         self.minutesAwake = minutesAwake
+        self.minutesToFallAsleep = minutesToFallAsleep
         self.stages = stages
         self.isMainSleep = isMainSleep
     }

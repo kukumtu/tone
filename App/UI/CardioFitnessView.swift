@@ -257,7 +257,7 @@ struct CardioFitnessView: View {
                             .foregroundStyle(color)
                     }
                     MiniProgressBar(value: usagePct, color: color, height: 9)
-                    Text("Intensity-weighted zone points. Capacity = 10 + 50 × today's readiness / 100, so lower recovery lowers the recommended ceiling.")
+                    Text("Intensity-weighted zone points (0.5× Very light up to 3× Max). Capacity = 30 + 150 × today's readiness / 100, so lower recovery lowers the recommended ceiling.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                 }

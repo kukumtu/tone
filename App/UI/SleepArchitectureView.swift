@@ -22,6 +22,7 @@ struct SleepArchitectureView: View {
                         napCard(naps)
                     }
                     sleepPlannerCard()
+                    sleepLatencyCard(a)
                     regularityCard(a)
                     gapCard(a)
                     hypopneaCard(a)
@@ -201,6 +202,75 @@ struct SleepArchitectureView: View {
                 } else {
                     EmptyDataHint(text: "Needs sleep timing data from at least one recent night. Sync sleep or log a night to plan tomorrow's sleep.")
                 }
+            }
+        }
+    }
+
+    private func sleepLatencyCard(_ a: DayAnalysis) -> some View {
+        let latency = a.sleepLatencyMinutes
+        let baseline = a.sleepLatencyBaseline
+        let delta = latency.flatMap { l in baseline.map { l - $0 } }
+        let classification: (label: String, color: Color, detail: String) = {
+            guard let latency, let baseline else {
+                return ("Calibrating", Theme.yellow, "Needs 5 prior main-sleep nights with onset data for a 30-day average.")
+            }
+            let delta = latency - baseline
+            if delta <= -5 { return ("Fast", Theme.green, "At least 5 min faster than your 30-day average.") }
+            if delta >= 10 { return ("Late", Theme.orange, "At least 10 min slower than your 30-day average.") }
+            return ("Normal", Theme.teal, "Within your usual range around the 30-day average.")
+        }()
+        let accent = latency == nil ? Theme.textSecondary : classification.color
+        return SectionCard(
+            "Time to Fall Asleep",
+            subtitle: "How long it took to fall asleep after bedtime — main sleep only, naps excluded.",
+            accent: accent
+        ) {
+            if let latency {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                Text("\(Int(latency.rounded()))")
+                                    .font(Theme.display(40, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(classification.color)
+                                Text("min")
+                                    .font(Theme.label(11, .bold))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Text("Time to fall asleep")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 5) {
+                            PillBadge(text: classification.label, color: classification.color)
+                            if let baseline {
+                                Text("30-day avg \(Int(baseline.rounded())) min")
+                                    .font(Theme.label(10, .semibold))
+                                    .foregroundStyle(Theme.textSecondary)
+                                if let delta {
+                                    Text(String(format: "%+.0f min vs avg", delta))
+                                        .font(Theme.label(10, .bold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(classification.color)
+                                }
+                            } else {
+                                Text("Calibrating — \(min(a.sleepLatencyBaselineNights, 5))/5 nights")
+                                    .font(Theme.label(10, .semibold))
+                                    .foregroundStyle(Theme.yellow)
+                            }
+                        }
+                    }
+                    Text(classification.detail)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("Fast = at least 5 min quicker than your 30-day average · Late = at least 10 min slower · Normal = in between. Uses Google Health minutes-to-fall-asleep, or bedtime to first asleep stage when that field is missing.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+            } else {
+                EmptyDataHint(text: "Needs main-sleep onset data. Sync sleep or check Google Health sleep stages for this night.")
             }
         }
     }

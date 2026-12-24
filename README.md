@@ -4,10 +4,10 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 
 ## Views
 
-1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), **Energy Bank** rolling reserve, RHR, HRV, sleep, activity, confidence, contributor breakdown, 8 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Oxygen Dips, Daily Strain, Tone Age) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
+1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), RHR, HRV, sleep, activity, confidence, contributor breakdown (Activity uses previous day's steps), 8 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Oxygen Dips, Daily Strain, Tone Age) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
 2. **ANS Balance & Stress** — HRV/RHR ratio, RSA proxy (with calibrating state until 5 nights), Stress Level Prediction (4 bands, optional personal 90-day quartiles with calibrating state), Overnight HR Recovery vs 30-day averages, multi-signal strain index (50 = baseline), Illness Early Warning, Sleep Efficiency vs RHR Coupling and Strain Alerts (Insights).
 3. **Advanced Readiness** — Parasympathetic Recovery Score ("Rest and Digest") and Sympathetic Load Index ("Fight or Flight") (Insights).
-4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with bedtime notification/Live Activity countdown, Sleep Regularity Index, Sleep vs Physiological Recovery gap, hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
+4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with bedtime notification/Live Activity countdown, Time to Fall Asleep card (vs 30-day average, Fast/Normal/Late; main sleep only), Sleep Regularity Index, Sleep vs Physiological Recovery gap, hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
 5. **Cardio & Fitness** — resting HR 7/30-day drift, VO₂max trend × recovery context (with an HR-ratio fallback estimate when no run-based VO₂max exists), Workouts card (type, duration, avg HR), and heart-rate reserve usage with active minutes/calories (Insights).
 6. **Behavioral & Environmental** — with/without correlations for alcohol, late meals, caffeine, stress, sex, illness, screens, workouts, travel, room temperature and altitude (Insights).
 7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, 7/30-day readiness trend and daily training load (Trends).
@@ -42,7 +42,7 @@ Individual screens are 1179×2556 iPhone-ratio mockups; the overview collage is 
 
 ## Custom-derived indicators
 
-Several metrics (HRV/RHR ratio, RSA proxy, ACWR, sleep regularity index, parasympathetic/sympathetic composites, Energy Bank) are custom-derived indicators, not clinically validated Fitbit or medical measurements. Fitbit's raw API typically exposes HR, HRV, sleep stages, SpO₂, breathing rate and activity, but not skin temperature or detailed stress on all devices; missing signals are skipped and weights renormalized. HRV is noisy — rolling averages and multi-night trends matter more than a single night.
+Several metrics (HRV/RHR ratio, RSA proxy, ACWR, sleep regularity index, parasympathetic/sympathetic composites, time-to-fall-asleep classification) are custom-derived indicators, not clinically validated Fitbit or medical measurements. Fitbit's raw API typically exposes HR, HRV, sleep stages, SpO₂, breathing rate and activity, but not skin temperature or detailed stress on all devices; missing signals are skipped and weights renormalized. HRV is noisy — rolling averages and multi-night trends matter more than a single night.
 
 ## Demo mode
 

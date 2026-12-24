@@ -174,6 +174,9 @@ public struct DayAnalysis: Sendable {
     public var sleepEfficiency: Double? = nil
     public var sleepRegularity: Double? = nil
     public var sleepRecoveryGap: Double? = nil
+    public var sleepLatencyMinutes: Double? = nil
+    public var sleepLatencyBaseline: Double? = nil
+    public var sleepLatencyBaselineNights: Int = 0
     public var stageHR: StageHR? = nil
     public var remHRZ: Double? = nil
     public var remHRElevated: Bool = false
@@ -197,13 +200,6 @@ public struct DayAnalysis: Sendable {
     public var hypopneaEvents: Int = 0
     public var hypopneaMonitoredHours: Double? = nil
     public var hypopneaThreshold: Double? = nil
-
-    // Rolling multi-day energy reserve (0–100, higher = more reserve)
-    public var energyBank: Int? = nil
-    public var energyCharge: Double = 0
-    public var energyDrain: Double = 0
-    public var energyBankAnchor: Double = 50
-    public var energyBankBaselineDays: Int = 0
 
     // Display helpers
     public var contributors: [ContributorScore] = []
@@ -309,7 +305,6 @@ public enum AnalyticsEngine {
 
         var result: [String: DayAnalysis] = [:]
         var illnessMet: [String: Bool] = [:]
-        var energyBankBalance: Double? = nil
 
         for (index, key) in keys.enumerated() {
             guard let record = days[key] else { continue }
@@ -619,6 +614,12 @@ public enum AnalyticsEngine {
                 out.sleepRecoveryGap = sleepPerformance - Double(physio)
             }
             out.sleepRegularity = sleepRegularityScore(key: key, sleep: sleep)
+            out.sleepLatencyMinutes = sleepAnalysis?.sleepLatencyMinutes
+            let priorLatency = history.compactMap { sleep[$0.date]?.sleepLatencyMinutes }
+            out.sleepLatencyBaselineNights = priorLatency.count
+            if priorLatency.count >= 5 {
+                out.sleepLatencyBaseline = Stats.mean(Array(priorLatency.suffix(baselineWindowDays)))
+            }
 
             let rawNight = nights[key]
             out.stageHR = rawNight?.stageHR
@@ -722,7 +723,7 @@ public enum AnalyticsEngine {
             }
             out.hrrUsagePoints = usage
             if let readiness = out.readiness {
-                out.hrrCapacityPoints = 10 + 50 * Double(readiness) / 100
+                out.hrrCapacityPoints = 30 + 150 * Double(readiness) / 100
             }
 
             // Deviation bars vs personal baseline.
@@ -877,67 +878,6 @@ public enum AnalyticsEngine {
                 out.hypopneaEvents = breathing.events
                 out.hypopneaMonitoredHours = breathing.hours
                 out.hypopneaThreshold = breathing.threshold
-            }
-
-            // Energy Bank: rolling reserve (0–100), anchored around a neutral 50
-            // with gentle daily re-centering so it doesn't drift to 0/100.
-            // Surpluses recharge; deficits drain. Sleep, recovery and readiness
-            // are measured versus neutral targets, strain/stress/debt versus
-            // modest baselines.
-            let recoveryValue = out.physiologicalRecovery ?? out.parasympatheticScore ?? out.readiness
-            let strainValue = strains[key]?.strain ?? 0
-            let hasEnergySignal = out.readiness != nil
-                || recoveryValue != nil
-                || sleepAnalysis?.hasData == true
-                || strainValue > 0
-                || out.stressPrediction != nil
-            if hasEnergySignal {
-                // Anchor = prior 30 days' average readiness (clamped 25–75).
-                // Fallback to 50 until 7 readiness days exist.
-                let priorKeys = DayKey.keys(from: DayKey.addDays(key, -30), to: DayKey.addDays(key, -1))
-                let priorReadiness = priorKeys.compactMap { result[$0]?.readiness.map(Double.init) }
-                let baselineDays = priorReadiness.count
-                let anchor = baselineDays >= 7
-                    ? Stats.clamp(Stats.mean(priorReadiness), 25, 75)
-                    : 50.0
-
-                var charge = 0.0
-                var drain = 0.0
-                func addSurplus(_ value: Double) {
-                    if value >= 0 { charge += value } else { drain += -value }
-                }
-                if sleepAnalysis?.hasData == true, let sleepPerf = sleepPerformance {
-                    addSurplus((Stats.clamp(sleepPerf, 0, 100) - 80) * 0.12)
-                }
-                if let recoveryValue {
-                    addSurplus((Double(recoveryValue) - 50) * 0.10)
-                }
-                if let readiness = out.readiness {
-                    addSurplus((Double(readiness) - anchor) * 0.08)
-                }
-                addSurplus(-(strainValue - 8.0) * 0.35)
-                if let stress = out.stressPrediction {
-                    addSurplus(-(Double(stress) - 25.0) * 0.06)
-                }
-                if let debt = out.recoveryDebt {
-                    addSurplus(-(Double(debt) - 20.0) * 0.05)
-                }
-                if let acwr = out.acwr, acwr > 1.3 {
-                    addSurplus(-Stats.clamp((acwr - 1.3) / 0.2, 0, 1) * 1.5)
-                }
-                let delta = charge - drain
-                let startingBalance = energyBankBalance ?? anchor
-                let newBalance = Stats.clamp(
-                    startingBalance + delta + (anchor - startingBalance) * 0.03,
-                    0,
-                    100
-                )
-                energyBankBalance = newBalance
-                out.energyCharge = charge
-                out.energyDrain = drain
-                out.energyBank = Int(newBalance.rounded())
-                out.energyBankAnchor = anchor
-                out.energyBankBaselineDays = baselineDays
             }
 
             // Composite anomaly flags for early warning & heatmap.

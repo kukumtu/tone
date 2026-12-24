@@ -269,6 +269,7 @@ public enum DemoData {
             end: wake,
             minutesAsleep: asleep,
             minutesAwake: awakeMinutes,
+            minutesToFallAsleep: Double.random(in: 8...22, using: &rng),
             stages: stages,
             isMainSleep: true
         )
