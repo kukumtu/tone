@@ -486,7 +486,7 @@ public enum AnalyticsEngine {
                 sympComponents.append(SympatheticComponent(
                     key: "sympMin", label: "Elevated-HR minutes",
                     valueText: "\(fmt0(elevated)) min",
-                    detail: "Awake HR ≥ resting + 15 bpm, excluding workouts",
+                    detail: "Awake HR ≥ resting + 15 bpm, excluding workouts ±10 min",
                     load: Stats.clamp(elevated / 90.0, 0, 1) * 100
                 ))
             }
@@ -1183,7 +1183,11 @@ public enum AnalyticsEngine {
         guard record.hrSamples.count >= 30 else { return nil }
         let resting = record.restingHR ?? Stats.percentile(record.hrSamples.map(\.bpm), 0.05) ?? 60
         let threshold = resting + 15
-        let workoutRanges = record.workouts.map { $0.start...$0.end }
+        // Buffer ±10 minutes around each workout so warm-up, cool-down and
+        // post-workout HR tail don't count as daytime stress minutes.
+        let workoutRanges = record.workouts.map {
+            $0.start.addingTimeInterval(-10 * 60)...$0.end.addingTimeInterval(10 * 60)
+        }
         let samples = record.hrSamples.sorted { $0.t < $1.t }
         var total = 0.0
         var previous: Date?

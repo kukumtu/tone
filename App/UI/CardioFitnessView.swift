@@ -14,6 +14,7 @@ struct CardioFitnessView: View {
                 if let a = analysis {
                     rhrCard(a)
                     vo2Card(a)
+                    workoutsCard()
                     hrrCard(a)
                 } else {
                     SectionCard("Cardio & Fitness", accent: Theme.accent) {
@@ -118,6 +119,68 @@ struct CardioFitnessView: View {
                     }
                 } else {
                     EmptyDataHint(text: "No VO₂max estimate in Google Health for this period.")
+                }
+            }
+        }
+    }
+
+    // MARK: Workouts
+
+    private func workoutsCard() -> some View {
+        let workouts = (record?.workouts ?? []).sorted { $0.start < $1.start }
+        let totalMinutes = workouts.reduce(0) { $0 + $1.durationMinutes }
+        return SectionCard(
+            "Workouts",
+            subtitle: workouts.isEmpty
+                ? "Workout sessions recorded for this day."
+                : "\(workouts.count) session\(workouts.count == 1 ? "" : "s") · \(Int(totalMinutes.rounded())) min total for this day.",
+            accent: Theme.orange
+        ) {
+            if workouts.isEmpty {
+                EmptyDataHint(text: "No workouts logged for this day.")
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(workouts, id: \.id) { workout in
+                        HStack(spacing: 10) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Theme.orange.opacity(0.15))
+                                    .frame(width: 36, height: 36)
+                                Image(systemName: "figure.run")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.orange)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(workout.name)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                                Text("\(Fmt.clock(workout.start)) – \(Fmt.clock(workout.end))")
+                                    .font(Theme.label(9, .semibold))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Spacer(minLength: 8)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("\(Int(workout.durationMinutes.rounded())) min")
+                                    .font(Theme.display(17, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(workout.averageHR.map { "avg \(Int($0.rounded())) bpm" } ?? "avg HR –")
+                                    .font(Theme.label(9, .semibold))
+                                    .foregroundStyle(workout.averageHR == nil ? Theme.textTertiary : Theme.orange)
+                            }
+                        }
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Theme.cardElevated.opacity(0.65))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Theme.orange.opacity(0.24), lineWidth: 1)
+                        )
+                    }
                 }
             }
         }
