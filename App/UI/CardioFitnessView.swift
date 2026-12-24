@@ -157,7 +157,7 @@ struct CardioFitnessView: View {
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .fill(Theme.orange.opacity(0.15))
                                     .frame(width: 36, height: 36)
-                                Image(systemName: "figure.run")
+                                Image(systemName: workoutSymbol(for: workout.name))
                                     .font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(Theme.orange)
                             }
@@ -195,6 +195,36 @@ struct CardioFitnessView: View {
                 }
             }
         }
+    }
+
+    private func workoutSymbol(for name: String) -> String {
+        let n = name.lowercased()
+        if n.contains("run") || n.contains("jog") || n.contains("treadmill") { return "figure.run" }
+        if n.contains("walk") { return "figure.walk" }
+        if n.contains("hike") || n.contains("hiking") { return "figure.hiking" }
+        if n.contains("cycl") || n.contains("bike") || n.contains("biking") || n.contains("bicycle") || n.contains("spin") {
+            return "figure.outdoor.cycle"
+        }
+        if n.contains("swim") || n.contains("pool") { return "figure.pool.swim" }
+        if n.contains("strength") || n.contains("weight") || n.contains("lift") || n.contains("resistance") || n.contains("dumbbell") {
+            return "dumbbell.fill"
+        }
+        if n.contains("yoga") || n.contains("pilates") || n.contains("stretch") || n.contains("mobility") {
+            return "figure.yoga"
+        }
+        if n.contains("elliptical") { return "figure.elliptical" }
+        if n.contains("row") { return "figure.rower" }
+        if n.contains("hiit") || n.contains("interval") || n.contains("bootcamp") || n.contains("circuit") || n.contains("cross") {
+            return "figure.highintensity.intervaltraining"
+        }
+        if n.contains("box") { return "figure.boxing" }
+        if n.contains("dance") || n.contains("dancing") { return "figure.dance" }
+        if n.contains("tennis") || n.contains("pickleball") { return "figure.tennis" }
+        if n.contains("basketball") { return "figure.basketball" }
+        if n.contains("soccer") || n.contains("football") { return "figure.soccer" }
+        if n.contains("golf") { return "figure.golf" }
+        if n.contains("climb") { return "figure.climbing" }
+        return "figure.mixed.cardio"
     }
 
     // MARK: HR reserve usage
