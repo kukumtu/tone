@@ -197,6 +197,11 @@ public struct DayAnalysis: Sendable {
     public var hypopneaMonitoredHours: Double? = nil
     public var hypopneaThreshold: Double? = nil
 
+    // Rolling multi-day energy reserve (0–100, higher = more reserve)
+    public var energyBank: Int? = nil
+    public var energyCharge: Double = 0
+    public var energyDrain: Double = 0
+
     // Display helpers
     public var contributors: [ContributorScore] = []
     public var deviations: [DeviationMetric] = []
@@ -301,6 +306,7 @@ public enum AnalyticsEngine {
 
         var result: [String: DayAnalysis] = [:]
         var illnessMet: [String: Bool] = [:]
+        var energyBankBalance = 50.0
 
         for (index, key) in keys.enumerated() {
             guard let record = days[key] else { continue }
@@ -845,6 +851,41 @@ public enum AnalyticsEngine {
                 out.hypopneaEvents = breathing.events
                 out.hypopneaMonitoredHours = breathing.hours
                 out.hypopneaThreshold = breathing.threshold
+            }
+
+            // Energy Bank: rolling reserve (0–100). Recharge from sleep,
+            // physiological recovery and readiness; drain from daily strain,
+            // stress, recovery debt and ACWR spikes.
+            let sleepPerfCharge = (sleepAnalysis?.hasData == true)
+                ? Stats.clamp(sleepPerformance ?? 0, 0, 100) / 100 * 12
+                : 0
+            let recoveryValue = out.physiologicalRecovery ?? out.parasympatheticScore ?? out.readiness
+            let recoveryCharge = recoveryValue.map { Stats.clamp(Double($0), 0, 100) / 100 * 8 } ?? 0
+            let readinessCharge = out.readiness.map { Stats.clamp(Double($0), 0, 100) / 100 * 5 } ?? 0
+            let chargeRaw = sleepPerfCharge + recoveryCharge + readinessCharge
+
+            let strainValue = strains[key]?.strain ?? 0
+            let strainDrainRaw = Stats.clamp(strainValue, 0, 21) / 21 * 14
+            let stressDrainRaw = Double(out.stressPrediction ?? 0) / 100 * 5
+            let debtDrainRaw = Double(out.recoveryDebt ?? 0) / 100 * 3
+            let acwrDrainRaw: Double = {
+                guard let acwr = out.acwr else { return 0 }
+                return Stats.clamp((acwr - 1.25) / 0.25, 0, 1) * 6
+            }()
+            let drainRaw = strainDrainRaw + stressDrainRaw + debtDrainRaw + acwrDrainRaw
+
+            let hasEnergySignal = out.readiness != nil
+                || recoveryValue != nil
+                || sleepAnalysis?.hasData == true
+                || strainValue > 0
+                || out.stressPrediction != nil
+            if hasEnergySignal {
+                let charge = chargeRaw * 0.52
+                let drain = drainRaw * 1.2
+                energyBankBalance = Stats.clamp(energyBankBalance + charge - drain, 0, 100)
+                out.energyCharge = charge
+                out.energyDrain = drain
+                out.energyBank = Int(energyBankBalance.rounded())
             }
 
             // Composite anomaly flags for early warning & heatmap.

@@ -36,6 +36,7 @@ struct TrainingRecoveryView: View {
                     strainCard(a)
                     acwrCard(a)
                     debtCard(a)
+                    energyBankCard(a)
                     readinessTrendCard(a)
                     dailyLoadCard()
                 } else {
@@ -265,6 +266,79 @@ struct TrainingRecoveryView: View {
                     }
                 } else {
                     EmptyDataHint(text: "Needs sleep or baseline recovery data to estimate recovery debt.")
+                }
+            }
+        }
+    }
+
+    // MARK: Energy Bank
+
+    private func energyBankCard(_ a: DayAnalysis) -> some View {
+        let bank = a.energyBank
+        let delta = a.energyCharge - a.energyDrain
+        let color: Color = bank.map { $0 >= 67 ? Theme.green : ($0 >= 34 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
+        let trend = chartPoints(model.analysisTrend(30, endingAt: key) { $0.energyBank.map(Double.init) })
+        let avg30 = trend.isEmpty ? nil : Stats.mean(trend.map(\.value))
+        return SectionCard("Energy Bank", subtitle: "Rolling multi-day energy reserve. Recharges from sleep and recovery, drains from training load, stress and debt.", accent: color) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let bank {
+                    HStack(spacing: 16) {
+                        ScoreRing(score: bank, color: color, size: 124, caption: "BANK")
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(bank >= 67 ? "Well charged" : (bank >= 34 ? "Moderate reserve" : "Running low"))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            HStack(spacing: 6) {
+                                PillBadge(text: String(format: "%+.1f today", delta), color: delta >= 0 ? Theme.green : Theme.orange)
+                                if let avg30 {
+                                    PillBadge(text: "30d avg \(Int(avg30.rounded()))", color: Theme.textSecondary)
+                                }
+                            }
+                            Text("Starts at 50 and rolls day to day. Recharge: sleep performance, physiological recovery, readiness. Drain: daily strain, predicted stress, recovery debt, ACWR spikes.")
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        StatTile(
+                            label: "Charged today",
+                            value: String(format: "+%.1f", a.energyCharge),
+                            sub: "sleep + recovery + readiness",
+                            color: Theme.green,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Drained today",
+                            value: String(format: "−%.1f", a.energyDrain),
+                            sub: "strain + stress + debt + ACWR",
+                            color: Theme.orange,
+                            small: true
+                        )
+                        StatTile(
+                            label: "Selected day",
+                            value: "\(bank)",
+                            sub: "reserve / 100",
+                            color: color,
+                            small: true
+                        )
+                    }
+
+                    if trend.count >= 2 {
+                        Text("30-DAY ENERGY BANK")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        SparklineView(points: trend, color: color, height: 100)
+                    } else {
+                        EmptyDataHint(text: "At least two days of energy data are needed for a trend.")
+                    }
+
+                    Text("Custom heuristic, not a clinical or Bevel-derived formula. Higher = more reserve available; the bank rises on well-slept, well-recovered days and falls on high-strain, high-stress or debt-heavy days.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                } else {
+                    EmptyDataHint(text: "Energy Bank needs at least one readiness, recovery, sleep or strain signal.")
                 }
             }
         }

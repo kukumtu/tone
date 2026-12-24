@@ -54,6 +54,11 @@ private enum GuideContent {
                     "< 0.8: You’ve dropped well below your normal load — detraining or a recovery week.\n\n0.8–1.3: Sweet spot — progressing in a balanced range.\n\n1.3–1.5: Caution — ramping faster than your base.\n\n> 1.5: Danger — sharp spike, higher injury/strain risk."
                 ),
                 GuideEntry(
+                    "Energy Bank (0–100)",
+                    "What it’s saying: “How much energy reserve do I have banked across days?” It starts at a neutral 50 and rolls forward day by day. Sleep performance, physiological recovery and overall readiness recharge it; daily strain, predicted stress, recovery debt and ACWR spikes drain it.",
+                    "Higher (green, 67+): Well charged — good sleep and recovery are outpacing load and stress.\n\nMiddle (yellow, 34–66): Moderate reserve — load/stress is keeping up with recovery.\n\nLow (red, below 34): Running low — multiple drains or poor recharge are depleting the bank.\n\nShown on Home below Overall Readiness and in Training & Recovery with the 30-day trend and today's charged/drained points. Custom heuristic, not a clinical or Bevel-derived formula."
+                ),
+                GuideEntry(
                     "Recovery Debt (0–100)",
                     "What it’s saying: “How much recovery cost have I accumulated?”",
                     "< 34: Low — fine.\n\n34–66: Building — prioritise sleep, ease intensity.\n\n67+: High — sleep restriction, HRV suppression, and/or elevated RHR are stacking up. Back off."

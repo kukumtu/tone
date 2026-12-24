@@ -41,6 +41,16 @@ enum DailySummaryBuilder {
         }
         lines.append("")
 
+        lines.append("ENERGY BANK")
+        if let bank = analysis?.energyBank {
+            let charge = String(format: "%.1f", analysis?.energyCharge ?? 0)
+            let drain = String(format: "%.1f", analysis?.energyDrain ?? 0)
+            lines.append("- Energy Bank: \(bank)/100 · charged +\(charge) / drained −\(drain) today")
+        } else {
+            lines.append("- Energy Bank: no data")
+        }
+        lines.append("")
+
         lines.append("RECOVERY SIGNALS")
         lines.append("- Resting HR: \(num(record?.restingHR, digits: 0, unit: " bpm"))")
         lines.append("- HRV (RMSSD): \(num(record?.hrvRmssd, digits: 0, unit: " ms"))")
