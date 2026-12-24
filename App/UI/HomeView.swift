@@ -178,25 +178,17 @@ struct HomeView: View {
         let drain = analysis?.energyDrain ?? 0
         let delta = charge - drain
         let color: Color = bank.map { $0 >= 67 ? Theme.green : ($0 >= 34 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
-        let trend = chartPoints(model.analysisTrend(7, endingAt: dayKey) { $0.energyBank.map(Double.init) })
-        let low = trend.map(\.value).min()
-        let high = trend.map(\.value).max()
         return NavigationLink { TrainingRecoveryView() } label: {
-            SectionCard("Energy Bank", subtitle: "Rolling energy reserve — recharges with sleep and recovery, drains with strain, stress and debt.", accent: color) {
+            SectionCard("Energy Bank", subtitle: "Rolling energy reserve relative to your 30-day readiness baseline.", accent: color) {
                 if let bank {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("\(bank)")
-                                .font(Theme.display(42, .black))
-                                .monospacedDigit()
-                                .foregroundStyle(color)
-                            Text("/ 100 reserve")
-                                .font(Theme.label(10, .bold))
-                                .foregroundStyle(Theme.textSecondary)
+                        HStack(spacing: 8) {
+                            Text(bank >= 67 ? "Well charged" : (bank >= 34 ? "Moderate reserve" : "Running low"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
                             Spacer(minLength: 6)
                             PillBadge(text: String(format: "%+.1f today", delta), color: delta >= 0 ? Theme.green : Theme.orange)
                         }
-                        MiniProgressBar(value: Double(bank), color: color, height: 12)
                         HStack(spacing: 8) {
                             HStack(spacing: 4) {
                                 Image(systemName: "plus.circle.fill")
@@ -216,24 +208,16 @@ struct HomeView: View {
                                     .foregroundStyle(Theme.orange)
                             }
                         }
-                        if trend.count >= 2 {
-                            SparklineView(points: trend, color: color, height: 40)
-                            HStack {
-                                Text("7-day trend")
-                                    .font(Theme.label(9, .semibold))
-                                    .foregroundStyle(Theme.textTertiary)
-                                Spacer()
-                                if let low, let high {
-                                    Text("\(Int(low.rounded()))–\(Int(high.rounded()))")
-                                        .font(Theme.label(9, .bold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.textTertiary)
-                                }
-                            }
+                        HStack(spacing: 8) {
+                            Image(systemName: "bolt.fill")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Theme.yellow)
+                            SegmentedBatteryBar(percent: Double(bank), color: color)
+                            Text("\(bank)%")
+                                .font(Theme.display(20, .heavy))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.textPrimary)
                         }
-                        Text("Sleep, physiological recovery and readiness recharge the bank; daily strain, predicted stress, recovery debt and ACWR spikes drain it.")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.textTertiary)
                     }
                 } else {
                     EmptyDataHint(text: "Energy Bank needs at least one readiness, recovery, sleep or strain signal.")

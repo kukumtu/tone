@@ -201,6 +201,8 @@ public struct DayAnalysis: Sendable {
     public var energyBank: Int? = nil
     public var energyCharge: Double = 0
     public var energyDrain: Double = 0
+    public var energyBankAnchor: Double = 50
+    public var energyBankBaselineDays: Int = 0
 
     // Display helpers
     public var contributors: [ContributorScore] = []
@@ -306,7 +308,7 @@ public enum AnalyticsEngine {
 
         var result: [String: DayAnalysis] = [:]
         var illnessMet: [String: Bool] = [:]
-        var energyBankBalance = 50.0
+        var energyBankBalance: Double? = nil
 
         for (index, key) in keys.enumerated() {
             guard let record = days[key] else { continue }
@@ -866,6 +868,15 @@ public enum AnalyticsEngine {
                 || strainValue > 0
                 || out.stressPrediction != nil
             if hasEnergySignal {
+                // Anchor = prior 30 days' average readiness (clamped 25–75).
+                // Fallback to 50 until 7 readiness days exist.
+                let priorKeys = DayKey.keys(from: DayKey.addDays(key, -30), to: DayKey.addDays(key, -1))
+                let priorReadiness = priorKeys.compactMap { result[$0]?.readiness.map(Double.init) }
+                let baselineDays = priorReadiness.count
+                let anchor = baselineDays >= 7
+                    ? Stats.clamp(Stats.mean(priorReadiness), 25, 75)
+                    : 50.0
+
                 var charge = 0.0
                 var drain = 0.0
                 func addSurplus(_ value: Double) {
@@ -878,7 +889,7 @@ public enum AnalyticsEngine {
                     addSurplus((Double(recoveryValue) - 50) * 0.10)
                 }
                 if let readiness = out.readiness {
-                    addSurplus((Double(readiness) - 55) * 0.08)
+                    addSurplus((Double(readiness) - anchor) * 0.08)
                 }
                 addSurplus(-(strainValue - 8.0) * 0.35)
                 if let stress = out.stressPrediction {
@@ -891,14 +902,18 @@ public enum AnalyticsEngine {
                     addSurplus(-Stats.clamp((acwr - 1.3) / 0.2, 0, 1) * 1.5)
                 }
                 let delta = charge - drain
-                energyBankBalance = Stats.clamp(
-                    energyBankBalance + delta + (50 - energyBankBalance) * 0.03,
+                let startingBalance = energyBankBalance ?? anchor
+                let newBalance = Stats.clamp(
+                    startingBalance + delta + (anchor - startingBalance) * 0.03,
                     0,
                     100
                 )
+                energyBankBalance = newBalance
                 out.energyCharge = charge
                 out.energyDrain = drain
-                out.energyBank = Int(energyBankBalance.rounded())
+                out.energyBank = Int(newBalance.rounded())
+                out.energyBankAnchor = anchor
+                out.energyBankBaselineDays = baselineDays
             }
 
             // Composite anomaly flags for early warning & heatmap.

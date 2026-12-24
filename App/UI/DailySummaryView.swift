@@ -45,7 +45,7 @@ enum DailySummaryBuilder {
         if let bank = analysis?.energyBank {
             let charge = String(format: "%.1f", analysis?.energyCharge ?? 0)
             let drain = String(format: "%.1f", analysis?.energyDrain ?? 0)
-            lines.append("- Energy Bank: \(bank)/100 · charged +\(charge) / drained −\(drain) today")
+            lines.append("- Energy Bank: \(bank)% · charged +\(charge) / drained −\(drain) today")
         } else {
             lines.append("- Energy Bank: no data")
         }

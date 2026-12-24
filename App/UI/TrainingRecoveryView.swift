@@ -277,24 +277,24 @@ struct TrainingRecoveryView: View {
         let bank = a.energyBank
         let delta = a.energyCharge - a.energyDrain
         let color: Color = bank.map { $0 >= 67 ? Theme.green : ($0 >= 34 ? Theme.yellow : Theme.red) } ?? Theme.textSecondary
-        let trend = chartPoints(model.analysisTrend(30, endingAt: key) { $0.energyBank.map(Double.init) })
-        let avg30 = trend.isEmpty ? nil : Stats.mean(trend.map(\.value))
         return SectionCard("Energy Bank", subtitle: "Rolling multi-day energy reserve. Recharges from sleep and recovery, drains from training load, stress and debt.", accent: color) {
             VStack(alignment: .leading, spacing: 12) {
                 if let bank {
                     HStack(spacing: 16) {
-                        ScoreRing(score: bank, color: color, size: 124, caption: "BANK")
+                        ScoreRing(score: bank, color: color, size: 124, caption: "BANK %")
                         VStack(alignment: .leading, spacing: 6) {
                             Text(bank >= 67 ? "Well charged" : (bank >= 34 ? "Moderate reserve" : "Running low"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
                             HStack(spacing: 6) {
                                 PillBadge(text: String(format: "%+.1f today", delta), color: delta >= 0 ? Theme.green : Theme.orange)
-                                if let avg30 {
-                                    PillBadge(text: "30d avg \(Int(avg30.rounded()))", color: Theme.textSecondary)
+                                if a.energyBankBaselineDays < 30 {
+                                    PillBadge(text: "Calibrating — \(a.energyBankBaselineDays)/30 days", color: Theme.yellow)
+                                } else {
+                                    PillBadge(text: "30-day readiness baseline", color: Theme.teal)
                                 }
                             }
-                            Text("Starts at 50 and rolls day to day. Recharge: sleep performance, physiological recovery, readiness. Drain: daily strain, predicted stress, recovery debt, ACWR spikes.")
+                            Text("Starts from your prior 30-day average readiness (fallback 50 until 7 days), clamped 25–75, and rolls day to day. Recharge: sleep performance, physiological recovery, readiness vs baseline. Drain: daily strain, predicted stress, recovery debt, ACWR spikes.")
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                         }
@@ -317,21 +317,11 @@ struct TrainingRecoveryView: View {
                         )
                         StatTile(
                             label: "Selected day",
-                            value: "\(bank)",
-                            sub: "reserve / 100",
+                            value: "\(bank)%",
+                            sub: "reserve",
                             color: color,
                             small: true
                         )
-                    }
-
-                    if trend.count >= 2 {
-                        Text("30-DAY ENERGY BANK")
-                            .font(Theme.label(9, .heavy))
-                            .kerning(1.1)
-                            .foregroundStyle(Theme.textSecondary)
-                        SparklineView(points: trend, color: color, height: 100)
-                    } else {
-                        EmptyDataHint(text: "At least two days of energy data are needed for a trend.")
                     }
 
                     Text("Custom heuristic, not a clinical or Bevel-derived formula. Higher = more reserve available; the bank rises on well-slept, well-recovered days and falls on high-strain, high-stress or debt-heavy days.")

@@ -449,6 +449,27 @@ struct DateStripView: View {
     }
 }
 
+// MARK: - Segmented battery bar
+
+struct SegmentedBatteryBar: View {
+    var percent: Double
+    var color: Color
+    var segments: Int = 26
+
+    var body: some View {
+        let clamped = min(max(percent, 0), 100)
+        let filled = clamped <= 0 ? 0 : max(1, Int((clamped / 100 * Double(segments)).rounded()))
+        HStack(spacing: 2) {
+            ForEach(0..<segments, id: \.self) { index in
+                Capsule()
+                    .fill(index < filled ? color : Color.white.opacity(0.10))
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 16)
+    }
+}
+
 // MARK: - Deviation bars
 
 struct DeviationBarsView: View {
