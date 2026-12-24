@@ -61,7 +61,7 @@ enum DailySummaryBuilder {
         } else {
             lines.append("- SpO2: –")
         }
-        lines.append("- Skin temperature: \(num(record?.bodyTemp, digits: 1, unit: " °C"))")
+        lines.append("- Skin temperature: \(num(record?.bodyTemp.map { Stats.fahrenheit($0) }, digits: 1, unit: " °F"))")
         lines.append("- VO2max: \(num(analysis?.vo2max, digits: 1, unit: " ml/kg/min"))")
         lines.append("- HRV/RHR ratio: \(num(analysis?.hrvRhrRatio, digits: 2)) (\(analysis?.hrvRhrRatioZone.label ?? "–"))")
         lines.append("- Stress prediction: \(analysis?.stressPrediction.map { "\($0)/100" } ?? "–")")

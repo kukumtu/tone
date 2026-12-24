@@ -396,9 +396,9 @@ public enum AnalyticsEngine {
                 ))
             }
             if let temp = record.bodyTemp, let score = tempScore {
-                let detail = tempBase.map { String(format: "30d avg %.2f °C", $0.mean) } ?? "Calibrating baseline"
+                let detail = tempBase.map { String(format: "30d avg %.2f °F", Stats.fahrenheit($0.mean)) } ?? "Calibrating baseline"
                 contributors.append(ContributorScore(
-                    key: "temp", label: "Skin temp", valueText: String(format: "%.2f °C", temp), score: score,
+                    key: "temp", label: "Skin temp", valueText: String(format: "%.2f °F", Stats.fahrenheit(temp)), score: score,
                     weight: readinessWeights["temp"] ?? 0, zone: .higherIsBetter(score), detail: detail
                 ))
             }
@@ -740,8 +740,8 @@ public enum AnalyticsEngine {
                 let score = tempScore ?? 50
                 deviations.append(DeviationMetric(
                     key: "temp", label: "Skin temp",
-                    valueText: String(format: "%.2f °C", temp),
-                    baselineText: String(format: "avg %.2f °C", base.mean),
+                    valueText: String(format: "%.2f °F", Stats.fahrenheit(temp)),
+                    baselineText: String(format: "avg %.2f °F", Stats.fahrenheit(base.mean)),
                     z: z, higherIsBetter: false, healthyScore: score,
                     zone: .higherIsBetter(score),
                     detail: "Positive = above baseline"

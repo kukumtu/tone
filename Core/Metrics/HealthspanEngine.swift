@@ -210,7 +210,7 @@ public enum HealthspanEngine {
             let mad = Stats.mean(temps.map { abs($0 - med) })
             let delta = Stats.clamp((mad - 0.15) / 0.35 * 1.5, -0.5, 2.0)
             addAdjustment(
-                "temp", "Temperature stability", String(format: "%.2f °C ±%.2f", med, mad),
+                "temp", "Temperature stability", String(format: "%.2f °F ±%.2f", Stats.fahrenheit(med), Stats.fahrenheitDelta(mad)),
                 "30-day median and mean nightly variation", delta
             )
         }

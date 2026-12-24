@@ -56,6 +56,15 @@ public enum Stats {
         1 / (1 + exp(-x))
     }
 
+    /// Display conversion: Google Health stores temperatures in Celsius.
+    public static func fahrenheit(_ celsius: Double) -> Double {
+        celsius * 9.0 / 5.0 + 32.0
+    }
+
+    public static func fahrenheitDelta(_ celsiusDelta: Double) -> Double {
+        celsiusDelta * 9.0 / 5.0
+    }
+
     public static func clamp(_ value: Double, _ lower: Double, _ upper: Double) -> Double {
         min(max(value, lower), upper)
     }
