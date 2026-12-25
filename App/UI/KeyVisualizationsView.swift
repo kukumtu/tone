@@ -13,6 +13,11 @@ struct KeyVisualizationsView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                AIInsightCard(
+                    scope: "radar",
+                    title: "AI Readiness Radar",
+                    focus: "Focus on the radar chart contributors (RHR, respiration, sleep, HRV, activity) vs personal baseline. Identify the strongest and weakest axes and give 1-2 targeted actions."
+                )
                 radarCard
             }
             .padding(.horizontal, 15)

@@ -9,6 +9,11 @@ struct AdvancedReadinessView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                AIInsightCard(
+                    scope: "advanced",
+                    title: "AI Recovery Balance",
+                    focus: "Focus on Parasympathetic ('Rest and Digest') vs Sympathetic ('Fight or Flight') balance. Interpret both scores against the 30-day baseline, identify which components are driving the balance, and give 2-3 actions to shift toward recovery today."
+                )
                 if let a = analysis {
                     parasympatheticCard(a)
                     sympatheticCard(a)

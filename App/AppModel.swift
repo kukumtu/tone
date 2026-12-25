@@ -31,9 +31,20 @@ final class AppModel {
         static let connectedAt = "tone.auth.connectedAt"
         static let bedtimeManual = "tone.bedtime.manual"
         static let restlessMigration = "tone.migration.restlessStages"
+        static let aiEnabled = "tone.ai.enabled"
+        static let aiCache = "tone.ai.cache"
     }
 
     static let refreshTaskID = "com.kukumtu.tone.refresh"
+    private static let deepSeekService = "com.kukumtu.tone.deepseek"
+    private static let deepSeekAccount = "apiKey"
+
+    var deepSeekAPIKey: String {
+        didSet { persistDeepSeekKey() }
+    }
+    var aiInsightsEnabled: Bool {
+        didSet { defaults.set(aiInsightsEnabled, forKey: Keys.aiEnabled) }
+    }
 
     var clientID: String {
         didSet { defaults.set(clientID, forKey: Keys.clientID) }
@@ -121,6 +132,7 @@ final class AppModel {
     private(set) var healthspanIsWeeklySnapshot = false
     private(set) var journalEntries: [String: JournalEntry] = [:]
     private(set) var journalImpacts: [JournalMetricImpact] = []
+    private(set) var aiInsightCache: [String: String] = [:]
 
     private let defaults = UserDefaults.standard
 
@@ -143,6 +155,13 @@ final class AppModel {
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
+        deepSeekAPIKey = Keychain.load(service: Self.deepSeekService, account: Self.deepSeekAccount)
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        aiInsightsEnabled = defaults.bool(forKey: Keys.aiEnabled)
+        if let data = defaults.data(forKey: Keys.aiCache),
+           let cached = try? JSONDecoder().decode([String: String].self, from: data) {
+            aiInsightCache = cached
+        }
 
         // One-time refresh after the restless-stage parser change so recent
         // nights are re-fetched without waiting for a manual Sync now.
@@ -216,6 +235,84 @@ final class AppModel {
             guard let analysis = analyses[dayKey], let v = value(analysis) else { return nil }
             return (dayKey, v)
         }
+    }
+
+    // MARK: - DeepSeek AI insights
+
+    private func persistDeepSeekKey() {
+        let trimmed = deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            Keychain.delete(service: Self.deepSeekService, account: Self.deepSeekAccount)
+        } else {
+            Keychain.save(Data(trimmed.utf8), service: Self.deepSeekService, account: Self.deepSeekAccount)
+        }
+    }
+
+    func aiFingerprint(for key: String) -> String {
+        let a = analyses[key]
+        let strain = strainResults[key]?.strain ?? 0
+        let sleep = sleepAnalyses[key]
+        let hs = healthspanLatest?.healthspanAge ?? 0
+        let base = String(
+            format: "%.0f|%.0f|%.0f|%.1f|%d|%.2f|%d|%.1f|%.0f|%.0f",
+            Double(a?.readiness ?? -1),
+            a?.sleepPerformance ?? -1,
+            sleep?.sleepLatencyMinutes ?? -1,
+            strain,
+            a?.stressPrediction ?? -1,
+            a?.acwr ?? -1,
+            a?.recoveryDebt ?? -1,
+            hs,
+            a?.soundSleepMinutes ?? -1,
+            a?.sleepRegularity ?? -1
+        )
+        let factors = journalEntry(for: key).factors.map(\.rawValue).sorted().joined(separator: ",")
+        return base + "|" + factors
+    }
+
+    func aiCacheKey(scope: String, dayKey: String) -> String {
+        "\(scope)|\(dayKey)|\(aiFingerprint(for: dayKey))"
+    }
+
+    func cachedAIInsight(cacheKey: String) -> String? {
+        aiInsightCache[cacheKey]
+    }
+
+    func generateAIInsight(scope: String, dayKey: String, focus: String, context: String, force: Bool = false) async throws -> String {
+        let key = aiCacheKey(scope: scope, dayKey: dayKey)
+        if !force, let cached = aiInsightCache[key] { return cached }
+        let system = """
+        You are Tone Coach, a concise, evidence-aware wellness coach inside Tone, a health tracking app that reads Google Health / Fitbit data. Base every observation strictly on the supplied summary; never invent data. Write like WHOOP Coach or Bevel insights: direct, specific, practical, no fluff, no filler. Use short plain-text section headings and bullet lines (no markdown tables, no emojis). Reference concrete numbers and baseline context when relevant. Never diagnose disease, never give medication or treatment advice, and never claim to be a medical device; frame everything as wellness suggestions and suggest a clinician for persistent concerning signs. Keep the response under about 180 words unless the focus asks for more.
+        """
+        let user = """
+        DATE: \(dayKey) (\(Fmt.dayTitle(dayKey)))
+        FOCUS: \(focus)
+
+        TONE DATA:
+        \(context)
+        """
+        let result = try await DeepSeekClient.analyze(
+            apiKey: deepSeekAPIKey,
+            model: DeepSeekClient.defaultModel,
+            system: system,
+            user: user
+        )
+        aiInsightCache[key] = result
+        if aiInsightCache.count > 150 {
+            let excess = aiInsightCache.count - 150
+            for k in aiInsightCache.keys.prefix(excess) {
+                aiInsightCache.removeValue(forKey: k)
+            }
+        }
+        if let data = try? JSONEncoder().encode(aiInsightCache) {
+            defaults.set(data, forKey: Keys.aiCache)
+        }
+        return result
+    }
+
+    func clearAIInsightCache() {
+        aiInsightCache = [:]
+        defaults.removeObject(forKey: Keys.aiCache)
     }
 
     func averageReadiness(days: Int, endingAt key: String) -> Double? {
@@ -598,6 +695,7 @@ final class AppModel {
         BedtimeLiveActivity.endAll()
         defaults.removeObject(forKey: Keys.bedtimeManual)
         bedtimeCountdownActive = false
+        clearAIInsightCache()
         recomputeAll()
     }
 

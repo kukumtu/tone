@@ -11,6 +11,11 @@ struct CardioFitnessView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                AIInsightCard(
+                    scope: "cardio",
+                    title: "AI Cardio Coach",
+                    focus: "Focus on resting HR trend, VO2max (mark it as an HR-ratio estimate if the data says so), Workouts, and Heart Rate Reserve Usage vs capacity. Explain whether today's cardiovascular workload fits recovery and give 2-3 training/cardio actions."
+                )
                 if let a = analysis {
                     rhrCard(a)
                     vo2Card(a)

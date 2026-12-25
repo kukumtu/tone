@@ -16,6 +16,7 @@ struct SettingsView: View {
                     guideSection
                     connectionSection
                     syncSection(model: $model)
+                    aiInsightsSection
                     notificationsSection
                     profileSection(model: $model)
                     calculationSection(model: $model)
@@ -184,6 +185,31 @@ struct SettingsView: View {
             sectionTitle("Sync")
         } footer: {
             Text("Intraday heart rate powers ANS recovery slope, stage-specific HR, HR reserve usage and elevated-HR minutes. 28 days is recommended for training-load comparisons.")
+        }
+    }
+
+    private var aiInsightsSection: some View {
+        Section {
+            SecureField("DeepSeek API key", text: Binding(
+                get: { model.deepSeekAPIKey },
+                set: { model.deepSeekAPIKey = $0 }
+            ))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            Toggle("AI insights", isOn: Binding(
+                get: { model.aiInsightsEnabled },
+                set: { model.aiInsightsEnabled = $0 }
+            ))
+            .tint(Theme.teal)
+            if !model.aiInsightCache.isEmpty {
+                Button("Clear AI insight cache") {
+                    model.clearAIInsightCache()
+                }
+            }
+        } header: {
+            sectionTitle("AI Insights (DeepSeek)")
+        } footer: {
+            Text("Optional. When enabled, opening an AI insight card sends that day's Tone summary (metrics, sleep, workouts, Tone Age, check-in tags — no Google account credentials) to DeepSeek's API using your own API key, stored in the Keychain. Insights are cached per day/page and refreshed when data changes. Responses are wellness suggestions, not medical advice. Get a key at platform.deepseek.com.")
         }
     }
 

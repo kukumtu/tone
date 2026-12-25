@@ -29,6 +29,11 @@ struct HealthspanView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                AIInsightCard(
+                    scope: "toneage",
+                    title: "AI Tone Age Insight",
+                    focus: "Focus on Tone Age, Pace of Aging and the component contributions. Explain the main drivers in plain language, note that Tone Age is a custom estimate rather than a clinical biological-age test, and give 2-3 long-term levers to improve it."
+                )
                 if let latest {
                     heroCard(latest)
                     metricsCard(latest)

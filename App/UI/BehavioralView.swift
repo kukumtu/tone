@@ -22,6 +22,11 @@ struct BehavioralView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                AIInsightCard(
+                    scope: "behavioral",
+                    title: "AI Behavior Insights",
+                    focus: "Focus on the daily check-in tags and personal with/without correlations. Explain which signals look meaningful vs noise, emphasize correlation is not causation, and suggest 2-3 simple experiments or tags to track over the next week."
+                )
 
                 if grouped.isEmpty {
                     SectionCard("Personal Correlations", accent: Theme.teal) {

@@ -32,6 +32,11 @@ struct TrainingRecoveryView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                AIInsightCard(
+                    scope: "training",
+                    title: "AI Training Coach",
+                    focus: "Focus on Daily Strain vs target range, ACWR, Recovery Debt, Readiness Trend and Daily Training Load. Recommend today's training intensity and what to prioritize over the next 2-3 days."
+                )
                 if let a = analysis {
                     strainCard(a)
                     acwrCard(a)
