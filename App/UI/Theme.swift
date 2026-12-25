@@ -168,7 +168,7 @@ extension Color {
 }
 
 enum Fmt {
-    private static let clockFormatter: DateFormatter = make("HH:mm")
+    private static let clockFormatter: DateFormatter = make("h:mm a")
     private static let dayTitleFormatter: DateFormatter = make("EEEE, MMM d")
     private static let dayShortFormatter: DateFormatter = make("EE M/d")
     private static let weekdayFormatter: DateFormatter = make("EEEEE")
@@ -191,7 +191,11 @@ enum Fmt {
 
     static func clockFromMinutes(_ minutes: Double) -> String {
         let m = (Int(minutes.rounded()) % 1440 + 1440) % 1440
-        return String(format: "%02d:%02d", m / 60, m % 60)
+        let hour24 = m / 60
+        let minute = m % 60
+        let suffix = hour24 >= 12 ? "PM" : "AM"
+        let hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12
+        return String(format: "%d:%02d %@", hour12, minute, suffix)
     }
 
     static func dayTitle(_ key: String) -> String {

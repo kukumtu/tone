@@ -250,7 +250,7 @@ struct ToneOverviewWidget: Widget {
 private let activityClockFormatter: DateFormatter = {
     let f = DateFormatter()
     f.locale = Locale(identifier: "en_US_POSIX")
-    f.dateFormat = "HH:mm"
+    f.dateFormat = "h:mm a"
     return f
 }()
 
@@ -265,7 +265,11 @@ private func activityHM(_ minutes: Double) -> String {
 
 private func activityClockFromMinutes(_ minutes: Double) -> String {
     let m = (Int(minutes.rounded()) % 1440 + 1440) % 1440
-    return String(format: "%02d:%02d", m / 60, m % 60)
+    let hour24 = m / 60
+    let minute = m % 60
+    let suffix = hour24 >= 12 ? "PM" : "AM"
+    let hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12
+    return String(format: "%d:%02d %@", hour12, minute, suffix)
 }
 
 private func activityCountdown(_ bedtime: Date) -> Text {
