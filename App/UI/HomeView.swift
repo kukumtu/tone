@@ -392,7 +392,7 @@ struct HomeView: View {
     }
 
     private var contributorsCard: some View {
-        SectionCard("Readiness Contributors", subtitle: "Each signal scored 0–100 against your personal baseline.", accent: Theme.teal) {
+        SectionCard("Readiness Contributors", subtitle: "Each signal scored 0–100 against your personal baseline. Activity uses the previous day's steps.", accent: Theme.teal) {
             if let a = analysis, !a.contributors.isEmpty {
                 VStack(spacing: 14) {
                     ForEach(a.contributors) { contributor in

@@ -297,8 +297,8 @@ struct ANSBalanceView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if a.hrRecoveryDrop != nil || a.preWakeHR != nil || a.overnightHRSlope != nil {
                     recoveryComparisonRow(
-                        label: "Onset drop",
-                        detail: "bpm pre-sleep → early sleep · higher is better",
+                        label: "Onset HR Fall",
+                        detail: "pre-sleep HR minus early-sleep HR · positive = HR fell",
                         value: a.hrRecoveryDrop,
                         baseline: a.hrRecoveryDropBaseline,
                         unit: "bpm",
@@ -317,8 +317,8 @@ struct ANSBalanceView: View {
                     )
                     Divider().overlay(Theme.hairline.opacity(0.8))
                     recoveryComparisonRow(
-                        label: "Slope",
-                        detail: "bpm/hour first 90m after onset · lower is better",
+                        label: "HR Slope",
+                        detail: "bpm per hour after onset · negative = HR falling",
                         value: a.overnightHRSlope,
                         baseline: a.overnightHRSlopeBaseline,
                         unit: "bpm/h",

@@ -397,9 +397,10 @@ public enum AnalyticsEngine {
                 ))
             }
             if let steps = activitySteps, let score = activityScore {
-                let detail = stepsBase.map { "Previous day · 30d avg \(fmt0($0.mean)) steps" } ?? "Previous day steps"
+                let previousKey = DayKey.addDays(key, -1)
+                let detail = stepsBase.map { "\(previousKey) · 30d avg \(fmt0($0.mean)) steps" } ?? "\(previousKey) steps"
                 contributors.append(ContributorScore(
-                    key: "activity", label: "Activity", valueText: "\(steps) steps", score: score,
+                    key: "activity", label: "Activity (prev day)", valueText: "\(steps) steps", score: score,
                     weight: readinessWeights["activity"] ?? 0, zone: .higherIsBetter(score), detail: detail
                 ))
             }
