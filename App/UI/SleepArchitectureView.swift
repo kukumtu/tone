@@ -16,11 +16,6 @@ struct SleepArchitectureView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
-                AIInsightCard(
-                    scope: "sleep",
-                    title: "AI Sleep Coach",
-                    focus: "Focus on sleep performance, sleep debt, Sleep Planner, time to fall asleep, time to sound sleep, sleep regularity, stages/hypnogram, Oxygen Dips and overnight HR. Give 1-2 clear observations and 2-3 concrete actions for tonight."
-                )
                 if let a = analysis {
                     sleepHero(a)
                     if let naps = record?.naps, !naps.isEmpty {

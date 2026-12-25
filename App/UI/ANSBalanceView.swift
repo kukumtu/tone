@@ -11,11 +11,6 @@ struct ANSBalanceView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
-                AIInsightCard(
-                    scope: "ans",
-                    title: "AI Stress & Recovery",
-                    focus: "Focus on autonomic balance: HRV-to-RHR ratio, RSA/vagal tone, stress level prediction, overnight HR recovery (Onset HR Fall, HR Slope, Pre-wake HR), multi-signal strain index, sleep/RHR coupling and illness early warning. Explain what is driving stress or recovery today, flag what to watch, and give 2-3 concrete actions for today and tonight."
-                )
 
                 if let a = analysis {
                     ratioCard(a)

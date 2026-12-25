@@ -35,11 +35,6 @@ struct HomeView: View {
                     warningBanner(a.anomalyFlags)
                 }
                 quickMetrics
-                AIInsightCard(
-                    scope: "home",
-                    title: "AI Daily Coach",
-                    focus: "Give today's overall read in four short sections: Headline (1-2 sentences), Key drivers (2-3 bullets with concrete numbers), Watch-outs (1-2 bullets), Today's plan (3 specific actions across training, sleep and recovery/nutrition)."
-                )
                 contributorsCard
                 journalCard
                 footer

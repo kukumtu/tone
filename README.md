@@ -14,7 +14,7 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 8. **Readiness Radar** — radar chart of RHR, respiration, sleep, HRV and activity vs personal baseline (Trends).
 9. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
 
-Additional screens: **Tone Age** (weekly Tone Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat), **Settings → AI Insights → DeepSeek** (optional API key in Keychain; per-page AI coach cards on Home, ANS, Advanced Readiness, Sleep, Cardio, Behavioral, Training, Tone Age, Radar and Heatmap, cached per day and refreshed when data changes; wellness guidance, not medical advice), widget, and bedtime Live Activity.
+Additional screens: **Tone Age** (weekly Tone Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat), widget, and bedtime Live Activity.
 
 ## Screenshots (mock data)
 

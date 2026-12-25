@@ -64,11 +64,6 @@ struct RecoveryAnalyticsView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
-                AIInsightCard(
-                    scope: "heatmap",
-                    title: "AI Recovery Patterns",
-                    focus: "Focus on the 12-week abnormal-day warning-flag heatmap and recent flagged days. Describe the pattern (clusters vs isolated days), likely drivers visible in the data, and 2-3 practical preventive steps."
-                )
                 heatmapCard
             }
             .padding(.horizontal, 15)
