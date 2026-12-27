@@ -14,7 +14,6 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 8. **Readiness Radar** — radar chart of RHR, respiration, sleep, HRV and activity vs personal baseline (Trends).
 9. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
 10. **Muscle Freshness** — front/back body map with per-muscle recovery estimated from the last 7 days of workouts, automatic name-based muscle mapping, estimated time to full recovery, contributing workouts and editable per-workout muscle focus.
-11. **Coach (DeepSeek)** — a Daily Briefing plus five quick prompts ("Explain my readiness", "Plan today's training", "Improve sleep tonight", "Explain my Sleep Stress", "How is my week trending?"). Uses your own DeepSeek API key stored in the iOS Keychain; only the generated day + 7-day Tone summary is sent; responses are cached per day. Add your key in Settings → Coach.
 
 Additional screens: **Fitness Age** (weekly Fitness Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including muscle freshness), widget, and bedtime Live Activity.
 

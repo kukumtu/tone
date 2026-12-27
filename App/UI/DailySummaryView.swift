@@ -3,7 +3,7 @@ import UIKit
 
 @MainActor
 enum DailySummaryBuilder {
-    static func text(model: AppModel, dayKey: String, includeClosingPrompt: Bool = true) -> String {
+    static func text(model: AppModel, dayKey: String) -> String {
         let record = model.record(for: dayKey)
         let analysis = model.analysis(for: dayKey)
         let sleep = model.sleep(for: dayKey)
@@ -213,10 +213,8 @@ enum DailySummaryBuilder {
             }
         }
 
-        if includeClosingPrompt {
-            lines.append("")
-            lines.append("Please summarize my day, highlight what drove my readiness and sleep, and give me 3 concise, actionable suggestions for tomorrow.")
-        }
+        lines.append("")
+        lines.append("Please summarize my day, highlight what drove my readiness and sleep, and give me 3 concise, actionable suggestions for tomorrow.")
         return lines.joined(separator: "\n")
     }
 
