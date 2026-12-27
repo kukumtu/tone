@@ -33,9 +33,16 @@ final class AppModel {
         static let connectedAt = "tone.auth.connectedAt"
         static let bedtimeManual = "tone.bedtime.manual"
         static let restlessMigration = "tone.migration.restlessStages"
+        static let coachCache = "tone.coach.cache"
     }
 
     static let refreshTaskID = "com.kukumtu.tone.refresh"
+    private static let deepSeekService = "com.kukumtu.tone.deepseek"
+    private static let deepSeekAccount = "apiKey"
+
+    var deepSeekAPIKey: String {
+        didSet { persistDeepSeekKey() }
+    }
 
     var clientID: String {
         didSet { defaults.set(clientID, forKey: Keys.clientID) }
@@ -166,6 +173,7 @@ final class AppModel {
     private(set) var journalEntries: [String: JournalEntry] = [:]
     private(set) var journalImpacts: [JournalMetricImpact] = []
     private(set) var muscleFreshness: MuscleFreshnessResult?
+    private(set) var coachCache: [String: String] = [:]
 
     private let defaults = UserDefaults.standard
 
@@ -200,6 +208,12 @@ final class AppModel {
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
+        deepSeekAPIKey = Keychain.load(service: Self.deepSeekService, account: Self.deepSeekAccount)
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        if let data = defaults.data(forKey: Keys.coachCache),
+           let cached = try? JSONDecoder().decode([String: String].self, from: data) {
+            coachCache = cached
+        }
 
         // One-time refresh after the restless-stage parser change so recent
         // nights are re-fetched without waiting for a manual Sync now.
@@ -241,6 +255,97 @@ final class AppModel {
     private(set) var hasData = false
 
     var availableKeys: [String] { store.sortedKeys }
+
+    // MARK: - Coach (DeepSeek)
+
+    var isCoachConfigured: Bool {
+        !deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func persistDeepSeekKey() {
+        let trimmed = deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            Keychain.delete(service: Self.deepSeekService, account: Self.deepSeekAccount)
+        } else {
+            Keychain.save(Data(trimmed.utf8), service: Self.deepSeekService, account: Self.deepSeekAccount)
+        }
+    }
+
+    func coachFingerprint(for key: String) -> String {
+        let a = analyses[key]
+        let factors = journalEntry(for: key).factors.map(\.rawValue).sorted().joined(separator: ",")
+        let parts: [String] = [
+            "readiness=\(a?.readiness.map(String.init) ?? "–")",
+            "sleepPerf=\(a?.sleepPerformance.map { String(format: "%.1f", $0) } ?? "–")",
+            "strain=\(String(format: "%.2f", strainResults[key]?.strain ?? -1))",
+            "stress=\(a?.stressPrediction.map(String.init) ?? "–")",
+            "acwr=\(a?.acwr.map { String(format: "%.2f", $0) } ?? "–")",
+            "debt=\(a?.recoveryDebt.map(String.init) ?? "–")",
+            "regularity=\(a?.sleepRegularity.map { String(format: "%.1f", $0) } ?? "–")",
+            "sleepStress=\(sleepStressResults[key]?.averageScore.map(String.init) ?? "–")",
+            "fitnessAge=\(healthspanLatest?.healthspanAge.map { String(format: "%.2f", $0) } ?? "–")",
+            "muscle=\(muscleFreshness?.overallFreshness.map(String.init) ?? "–")",
+            "latency=\(a?.sleepLatencyMinutes.map { String(format: "%.1f", $0) } ?? "–")",
+            "sound=\(a?.soundSleepMinutes.map { String(format: "%.1f", $0) } ?? "–")",
+        ]
+        return parts.joined(separator: "|") + "|" + factors
+    }
+
+    func coachCacheKey(scope: String, dayKey: String) -> String {
+        "\(scope)|\(dayKey)|\(coachFingerprint(for: dayKey))"
+    }
+
+    func cachedCoachResponse(cacheKey: String) -> String? {
+        coachCache[cacheKey]
+    }
+
+    func generateCoachBriefing(dayKey: String, context: String, force: Bool = false) async throws -> String {
+        let focus = "Produce today's Daily Briefing in four short plain-text sections: (1) Readiness — what is driving the score and confidence; (2) Sleep, stress and recovery — the key signals; (3) 1–2 concrete actions for today; (4) What to watch tonight. Be specific with numbers and baseline context. Do not invent data."
+        return try await generateCoachResponse(scope: "briefing", dayKey: dayKey, focus: focus, context: context, force: force)
+    }
+
+    func generateCoachPrompt(id: String, title: String, focus: String, dayKey: String, context: String, force: Bool = false) async throws -> String {
+        return try await generateCoachResponse(scope: "prompt-\(id)", dayKey: dayKey, focus: "\(title): \(focus)", context: context, force: force)
+    }
+
+    private func generateCoachResponse(scope: String, dayKey: String, focus: String, context: String, force: Bool) async throws -> String {
+        let cacheKey = coachCacheKey(scope: scope, dayKey: dayKey)
+        if !force, let cached = coachCache[cacheKey] { return cached }
+        let system = """
+        You are Tone Coach, a concise, evidence-aware wellness coach inside Tone, a health tracking app that reads Google Health / Fitbit data. Base every observation strictly on the supplied summary; never invent data or numbers. Write like WHOOP Coach or Bevel insights: direct, specific, practical, no fluff and no filler. Use short plain-text section headings and bullet lines (no markdown tables, no emojis, no bold markup). Reference concrete numbers and personal baseline context when relevant. Never diagnose disease, never give medication or treatment advice, and never claim to be a medical device; frame everything as wellness suggestions and suggest a clinician for persistent concerning signs. Keep the response under about 180 words unless the focus asks for more.
+        """
+        let user = """
+        DATE: \(dayKey) (\(Fmt.dayTitle(dayKey)))
+        FOCUS: \(focus)
+
+        TONE DATA:
+        \(context)
+        """
+        let result = try await DeepSeekClient.analyze(
+            apiKey: deepSeekAPIKey,
+            model: DeepSeekClient.defaultModel,
+            system: system,
+            user: user,
+            maxTokens: 650
+        )
+        coachCache[cacheKey] = result
+        if coachCache.count > 150 {
+            let excess = coachCache.count - 150
+            for existingKey in coachCache.keys.prefix(excess) {
+                coachCache.removeValue(forKey: existingKey)
+            }
+        }
+        if let data = try? JSONEncoder().encode(coachCache) {
+            defaults.set(data, forKey: Keys.coachCache)
+        }
+        return result
+    }
+
+    func clearCoachCache() {
+        coachCache = [:]
+        defaults.removeObject(forKey: Keys.coachCache)
+    }
+
     // MARK: - Muscle freshness
 
     func setMuscleFocus(for workoutID: String, groups: Set<MuscleGroup>) {
@@ -695,6 +800,7 @@ final class AppModel {
         BedtimeLiveActivity.endAll()
         defaults.removeObject(forKey: Keys.bedtimeManual)
         bedtimeCountdownActive = false
+        clearCoachCache()
         recomputeAll()
     }
 

@@ -160,18 +160,18 @@ private enum GuideContent {
             ]
         ),
         GuideSection(
-            title: "Tone Age & Pace of Aging",
+            title: "Fitness Age & Pace of Aging",
             summary: "Weekly biological-age-style estimate from nine health metrics.",
             accent: Theme.teal,
             entries: [
                 GuideEntry(
-                    "Tone Age (years)",
+                    "Fitness Age (years)",
                     "What it’s saying: “How old does my body look physiologically?” A WHOOP-Age-style estimate built from nine metrics: VO₂max (core fitness age), HRV (core HRV age), resting HR, sleep performance, sleep regularity, activity/steps, respiration, SpO₂ and overnight temperature stability. Core ages are weighted VO₂max 65% / HRV 35%, then capped adjustments from the other metrics are added (total adjustment capped ±8 years).",
                     "Lower than your chronological age = estimated to be physiologically younger; higher = older. Computed from your own 30-day data. Missing metrics are skipped. It is a custom estimate, not a clinical biological-age test."
                 ),
                 GuideEntry(
                     "Pace of Aging (ratio)",
-                    "What it’s saying: “Am I estimated to be aging faster or slower than calendar time?” Pace = Tone Age ÷ chronological age.",
+                    "What it’s saying: “Am I estimated to be aging faster or slower than calendar time?” Pace = Fitness Age ÷ chronological age.",
                     "Below 1.00×: aging slower than calendar time (for example 0.95× = about 5% slower). Around 1.00×: typical pace. Above 1.00×: estimated to be aging faster.\n\nUpdated weekly: one snapshot per completed Monday–Sunday week, with a weekly trend chart. Ask a clinician about persistent changes."
                 )
             ]

@@ -285,7 +285,7 @@ struct HomeView: View {
 
             NavigationLink { HealthspanView() } label: {
                 MetricTile(
-                    title: "Tone Age",
+                    title: "Fitness Age",
                     value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f", $0) } ?? "–",
                     unit: "yrs",
                     sub: healthspanSub,

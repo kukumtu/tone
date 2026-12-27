@@ -35,8 +35,8 @@ struct InsightsHubView: View {
                             HubLink(
                                 icon: "hourglass",
                                 color: Theme.teal,
-                                title: "Tone Age",
-                                subtitle: "Tone Age and Pace of Aging from 9 health metrics, refreshed weekly.",
+                                title: "Fitness Age",
+                                subtitle: "Fitness Age and Pace of Aging from 9 health metrics, refreshed weekly.",
                                 value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f yrs", $0) } ?? "–"
                             ) { HealthspanView() }
                             HubLink(

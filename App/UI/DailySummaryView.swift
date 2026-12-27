@@ -3,7 +3,7 @@ import UIKit
 
 @MainActor
 enum DailySummaryBuilder {
-    static func text(model: AppModel, dayKey: String) -> String {
+    static func text(model: AppModel, dayKey: String, includeClosingPrompt: Bool = true) -> String {
         let record = model.record(for: dayKey)
         let analysis = model.analysis(for: dayKey)
         let sleep = model.sleep(for: dayKey)
@@ -151,10 +151,10 @@ enum DailySummaryBuilder {
         lines.append("- Steps: \(record?.steps.map { "\($0)" } ?? "–")")
         lines.append("")
 
-        lines.append("TONE AGE")
+        lines.append("FITNESS AGE")
         if let healthspan {
             let ageText = healthspan.healthspanAge.map { String(format: "%.1f yrs", $0) } ?? "–"
-            lines.append("- Tone Age: \(ageText) vs chronological \(healthspan.chronoAge) yrs")
+            lines.append("- Fitness Age: \(ageText) vs chronological \(healthspan.chronoAge) yrs")
             if let pace = healthspan.paceOfAging {
                 lines.append(String(format: "- Pace of aging: %.2f× (%+.0f%% vs calendar time)", pace, (pace - 1) * 100))
             }
@@ -169,7 +169,7 @@ enum DailySummaryBuilder {
                 lines.append("- Components: \(parts.joined(separator: "; "))")
             }
         } else {
-            lines.append("- Tone Age: no data")
+            lines.append("- Fitness Age: no data")
         }
         lines.append("")
 
@@ -213,8 +213,10 @@ enum DailySummaryBuilder {
             }
         }
 
-        lines.append("")
-        lines.append("Please summarize my day, highlight what drove my readiness and sleep, and give me 3 concise, actionable suggestions for tomorrow.")
+        if includeClosingPrompt {
+            lines.append("")
+            lines.append("Please summarize my day, highlight what drove my readiness and sleep, and give me 3 concise, actionable suggestions for tomorrow.")
+        }
         return lines.joined(separator: "\n")
     }
 

@@ -34,8 +34,8 @@ struct HealthspanView: View {
                     metricsCard(latest)
                     weeklyTrendCard(latest)
                 } else {
-                    SectionCard("Tone Age", accent: Theme.teal) {
-                        EmptyDataHint(text: "Tone Age needs a little more health data — sync Google Health or load demo data first.")
+                    SectionCard("Fitness Age", accent: Theme.teal) {
+                        EmptyDataHint(text: "Fitness Age needs a little more health data — sync Google Health or load demo data first.")
                     }
                 }
             }
@@ -44,7 +44,7 @@ struct HealthspanView: View {
             .padding(.bottom, 26)
         }
         .toneScreen()
-        .navigationTitle("Tone Age")
+        .navigationTitle("Fitness Age")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -54,7 +54,7 @@ struct HealthspanView: View {
         return HeroCard(accent: color) {
             VStack(spacing: 14) {
                 HStack {
-                    Text("TONE AGE")
+                    Text("FITNESS AGE")
                         .font(Theme.label(10, .heavy))
                         .kerning(1.7)
                         .foregroundStyle(Theme.textSecondary)
@@ -162,7 +162,7 @@ struct HealthspanView: View {
                     }
                 }
                 if result.calibrating {
-                    Text("Still calibrating — Tone Age is most stable with 14+ days of valid recovery data and 7+ HRV nights.")
+                    Text("Still calibrating — Fitness Age is most stable with 14+ days of valid recovery data and 7+ HRV nights.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.orange)
                 }
@@ -178,7 +178,7 @@ struct HealthspanView: View {
         let baseline = Baseline(mean: Double(result.chronoAge), sd: 0.4, count: 30)
         return SectionCard(
             "Weekly Trend",
-            subtitle: "One Tone Age snapshot per completed Monday–Sunday week. Dashed line marks your chronological age.",
+            subtitle: "One Fitness Age snapshot per completed Monday–Sunday week. Dashed line marks your chronological age.",
             accent: Theme.purple
         ) {
             VStack(alignment: .leading, spacing: 10) {
@@ -191,7 +191,7 @@ struct HealthspanView: View {
                     Image(systemName: "clock.arrow.circlepath")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Theme.purple)
-                    Text("Refreshes automatically each week. Ask your clinician about persistent changes in Tone Age or Pace of Aging.")
+                    Text("Refreshes automatically each week. Ask your clinician about persistent changes in Fitness Age or Pace of Aging.")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }

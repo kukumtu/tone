@@ -16,6 +16,7 @@ struct SettingsView: View {
                     guideSection
                     connectionSection
                     syncSection(model: $model)
+                    coachSection
                     notificationsSection
                     profileSection(model: $model)
                     calculationSection(model: $model)
@@ -184,6 +185,26 @@ struct SettingsView: View {
             sectionTitle("Sync")
         } footer: {
             Text("Intraday heart rate powers ANS recovery slope, stage-specific HR, HR reserve usage and elevated-HR minutes. 28 days is recommended for training-load comparisons.")
+        }
+    }
+
+    private var coachSection: some View {
+        Section {
+            SecureField("DeepSeek API key", text: Binding(
+                get: { model.deepSeekAPIKey },
+                set: { model.deepSeekAPIKey = $0 }
+            ))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            if !model.coachCache.isEmpty {
+                Button("Clear coach cache") {
+                    model.clearCoachCache()
+                }
+            }
+        } header: {
+            sectionTitle("Coach (DeepSeek)")
+        } footer: {
+            Text("Optional. The Coach tab uses your own DeepSeek API key, stored in the iOS Keychain. Generating a briefing or quick prompt sends only the generated day + 7-day Tone summary to DeepSeek's API — no Google credentials. Responses are cached per day and are wellness suggestions, not medical advice. Get a key at platform.deepseek.com.")
         }
     }
 

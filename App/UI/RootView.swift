@@ -21,6 +21,8 @@ struct MainTabs: View {
         TabView {
             HomeView()
                 .tabItem { Label("Home", systemImage: "house.fill") }
+            CoachView()
+                .tabItem { Label("Coach", systemImage: "sparkles") }
             InsightsHubView()
                 .tabItem { Label("Insights", systemImage: "square.grid.2x2.fill") }
             TrendsHubView()

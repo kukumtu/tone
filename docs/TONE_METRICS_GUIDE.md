@@ -733,3 +733,15 @@ Sleep Stress is an estimate of physiological stress during main sleep, not a cli
 | **Autonomic load** | Weighted z-score of HRV suppression (45%), RHR elevation (30%) and respiration elevation (25%) vs 30-day baseline. | Suppressed HRV / higher RHR or respiration raise the score. |
 | **Timeline & peak** | Line chart across main sleep with green/yellow/red bands, sleep-stage strip, peak marker and time/stage label. | Peak marks the most stressed moment; high-stress minutes sum time at ≥ 67. |
 | **Calibration** | Needs ≥ 10 overnight HR samples in main sleep; baseline label reaches 5/5 after 5 prior HR nights; 30-day average appears after 5 prior results. | Provisional until calibrated; alcohol, late meals, illness, heat and hard training commonly raise overnight stress. |
+
+---
+
+## 17. Coach (DeepSeek)
+
+Optional AI coaching tab. Add a DeepSeek API key in Settings → Coach; the key is stored in the iOS Keychain and requests go directly from the iPhone to DeepSeek.
+
+| Item | Meaning | Interpretation |
+|---|---|---|
+| **Daily Briefing** | Generated once per day/fingerprint and cached: readiness drivers, sleep/stress/recovery, 1–2 actions, what to watch tonight. | Tap Generate or Refresh; responses are wellness suggestions, not medical advice. |
+| **Quick Prompts** | Five fixed prompts: readiness, training plan, sleep tonight, Sleep Stress, weekly trend. | Each answer is cached per day/prompt; Refresh forces a new call. |
+| **Context sent** | The generated Daily Summary (metrics, sleep, workouts, Sleep Stress, Fitness Age, check-in tags) plus 7-day readiness/sleep/strain/Sleep Stress/steps values. No Google credentials or raw health database. | DeepSeek only receives data when you generate a briefing or prompt. |
