@@ -71,10 +71,6 @@ private struct WidgetRing: View {
     var body: some View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.10), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: CGFloat(min(max(value ?? 0, 0.01), 1)))
-                .stroke(color.opacity(value == nil ? 0.25 : 1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
             if let rangeStart, let rangeEnd, rangeEnd > rangeStart {
                 Circle()
                     .trim(
@@ -84,6 +80,10 @@ private struct WidgetRing: View {
                     .stroke(Color(red: 0.56, green: 0.62, blue: 0.72).opacity(0.85), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
                     .rotationEffect(.degrees(-90))
             }
+            Circle()
+                .trim(from: 0, to: CGFloat(min(max(value ?? 0, 0.01), 1)))
+                .stroke(color.opacity(value == nil ? 0.25 : 1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
             if let tickProgress {
                 Canvas { context, size in
                     let side = min(size.width, size.height)
