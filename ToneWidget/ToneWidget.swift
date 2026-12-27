@@ -132,7 +132,7 @@ private struct ToneRingsContent: View {
             )
             WidgetMetricRing(
                 label: compact ? "READY" : "READINESS",
-                valueText: entry.score.map { "($0)" } ?? "–",
+                valueText: entry.score.map { "\($0)" } ?? "–",
                 progress: readinessProgress,
                 color: zoneColor(entry.zone),
                 ringSize: compact ? 40 : 82,
@@ -142,7 +142,7 @@ private struct ToneRingsContent: View {
             )
             WidgetMetricRing(
                 label: "SLEEP",
-                valueText: entry.sleepPerformance.map { "(Int($0.rounded()))%" } ?? "–",
+                valueText: entry.sleepPerformance.map { "\(Int($0.rounded()))%" } ?? "–",
                 progress: sleepProgress,
                 color: sleepPurple,
                 ringSize: compact ? 40 : 82,
