@@ -51,7 +51,6 @@ private func zoneColor(_ zone: String) -> Color {
 }
 
 private let widgetBG = Color(red: 0.024, green: 0.047, blue: 0.094)
-private let widgetCard = Color(red: 0.051, green: 0.094, blue: 0.188)
 private let sleepPurple = Color(red: 0.55, green: 0.55, blue: 1.0)
 private let strainOrange = Color(red: 1.0, green: 0.62, blue: 0.29)
 
@@ -71,52 +70,105 @@ private struct WidgetRing: View {
     }
 }
 
-struct ToneReadinessWidgetView: View {
-    var entry: ToneEntry
+private struct WidgetMetricRing: View {
+    let label: String
+    let valueText: String
+    let progress: Double?
+    let color: Color
+    var ringSize: CGFloat
+    var lineWidth: CGFloat
+    var valueSize: CGFloat
+    var labelSize: CGFloat
 
-    private var confidenceText: String {
-        switch entry.confidence {
-        case "high": return "HIGH CONFIDENCE"
-        case "moderate": return "MODERATE CONFIDENCE"
-        default: return "\(entry.hrvNights) HRV NIGHTS"
+    var body: some View {
+        VStack(spacing: ringSize >= 70 ? 7 : 4) {
+            ZStack {
+                WidgetRing(value: progress, color: color, lineWidth: lineWidth)
+                Text(valueText)
+                    .font(.system(size: valueSize, weight: .black).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.45)
+                    .lineLimit(1)
+                    .padding(.horizontal, lineWidth + 2)
+            }
+            .frame(width: ringSize, height: ringSize)
+            Text(label)
+                .font(.system(size: labelSize, weight: .heavy))
+                .kerning(labelSize * 0.14)
+                .foregroundStyle(.white.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
     }
+}
+
+private struct ToneRingsContent: View {
+    var entry: ToneEntry
+    var compact: Bool
+
+    private var readinessProgress: Double? {
+        entry.score.map { min(max(Double($0) / 100, 0), 1) }
+    }
+
+    private var strainProgress: Double? {
+        entry.strain.map { min(max($0 / 21, 0), 1) }
+    }
+
+    private var sleepProgress: Double? {
+        entry.sleepPerformance.map { min(max($0 / 100, 0), 1) }
+    }
+
+    var body: some View {
+        HStack(spacing: compact ? 3 : 16) {
+            WidgetMetricRing(
+                label: "STRAIN",
+                valueText: entry.strain.map { String(format: "%.1f", $0) } ?? "–",
+                progress: strainProgress,
+                color: strainOrange,
+                ringSize: compact ? 40 : 82,
+                lineWidth: compact ? 5 : 9,
+                valueSize: compact ? 11.5 : 22,
+                labelSize: compact ? 6.5 : 8.5
+            )
+            WidgetMetricRing(
+                label: compact ? "READY" : "READINESS",
+                valueText: entry.score.map { "($0)" } ?? "–",
+                progress: readinessProgress,
+                color: zoneColor(entry.zone),
+                ringSize: compact ? 40 : 82,
+                lineWidth: compact ? 5 : 9,
+                valueSize: compact ? 11.5 : 22,
+                labelSize: compact ? 6.5 : 8.5
+            )
+            WidgetMetricRing(
+                label: "SLEEP",
+                valueText: entry.sleepPerformance.map { "(Int($0.rounded()))%" } ?? "–",
+                progress: sleepProgress,
+                color: sleepPurple,
+                ringSize: compact ? 40 : 82,
+                lineWidth: compact ? 5 : 9,
+                valueSize: compact ? 11.5 : 22,
+                labelSize: compact ? 6.5 : 8.5
+            )
+        }
+    }
+}
+
+struct ToneReadinessWidgetView: View {
+    var entry: ToneEntry
 
     var body: some View {
         ZStack {
             RadialGradient(
-                colors: [zoneColor(entry.zone).opacity(0.22), .clear],
+                colors: [zoneColor(entry.zone).opacity(0.16), .clear],
                 center: .center,
                 startRadius: 0,
-                endRadius: 96
+                endRadius: 105
             )
-            if let score = entry.score {
-                WidgetRing(value: Double(score) / 100, color: zoneColor(entry.zone), lineWidth: 10)
-                VStack(spacing: -2) {
-                    Text("\(score)")
-                        .font(.system(size: 38, weight: .black))
-                        .foregroundStyle(.white)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                    Text("READINESS")
-                        .font(.system(size: 8, weight: .heavy))
-                        .kerning(1.4)
-                        .foregroundStyle(.white.opacity(0.65))
-                }
-            } else {
-                VStack(spacing: 6) {
-                    Image(systemName: "waveform.path.ecg")
-                        .font(.title2)
-                        .foregroundStyle(zoneColor("none"))
-                    Text("OPEN TONE")
-                        .font(.system(size: 8, weight: .heavy))
-                        .kerning(1.2)
-                        .foregroundStyle(.white.opacity(0.65))
-                }
-            }
+            ToneRingsContent(entry: entry, compact: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(12)
+        .padding(8)
         .containerBackground(widgetBG, for: .widget)
     }
 }
@@ -126,8 +178,8 @@ struct ToneReadinessWidget: Widget {
         StaticConfiguration(kind: "ToneReadiness", provider: ToneProvider()) { entry in
             ToneReadinessWidgetView(entry: entry)
         }
-        .configurationDisplayName("Readiness")
-        .description("Your current Tone readiness score at a glance.")
+        .configurationDisplayName("Tone Rings")
+        .description("Strain, readiness and sleep rings at a glance.")
         .supportedFamilies([.systemSmall])
     }
 }
@@ -139,58 +191,15 @@ struct ToneOverviewWidgetView: View {
         ZStack {
             RadialGradient(
                 colors: [zoneColor(entry.zone).opacity(0.16), .clear],
-                center: .leading,
+                center: .center,
                 startRadius: 0,
                 endRadius: 190
             )
-            HStack(spacing: 16) {
-                ZStack {
-                    WidgetRing(value: entry.score.map { Double($0) / 100 }, color: zoneColor(entry.zone), lineWidth: 9)
-                    VStack(spacing: -2) {
-                        Text(entry.score.map { "\($0)" } ?? "–")
-                            .font(.system(size: 28, weight: .black))
-                            .foregroundStyle(.white)
-                        Text("READY")
-                            .font(.system(size: 7, weight: .heavy))
-                            .kerning(1.0)
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-                }
-                .frame(width: 96, height: 96)
-
-                VStack(alignment: .leading, spacing: 9) {
-                    row(color: zoneColor(entry.zone), label: "READINESS", value: entry.score.map { "\($0)%" } ?? "–")
-                    row(color: sleepPurple, label: "SLEEP", value: entry.sleepPerformance.map { "\(Int($0.rounded()))%" } ?? "–")
-                    row(color: strainOrange, label: "STRAIN", value: entry.strain.map { String(format: "%.1f", $0) } ?? "–")
-                    Text(entry.confidence == "high" ? "HIGH CONFIDENCE" : (entry.confidence == "moderate" ? "MODERATE CONFIDENCE" : "LOW CONFIDENCE · \(entry.hrvNights) HRV NIGHTS"))
-                        .font(.system(size: 7, weight: .heavy))
-                        .kerning(0.7)
-                        .foregroundStyle(entry.confidence == "low" ? Color(red: 1.0, green: 0.62, blue: 0.29) : .white.opacity(0.55))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
+            ToneRingsContent(entry: entry, compact: false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(14)
         .containerBackground(widgetBG, for: .widget)
-    }
-
-    private func row(color: Color, label: String, value: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(label)
-                .font(.system(size: 8, weight: .heavy))
-                .kerning(1.0)
-                .foregroundStyle(.white.opacity(0.65))
-            Spacer(minLength: 4)
-            Text(value)
-                .font(.system(size: 16, weight: .heavy).monospacedDigit())
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
     }
 }
 
@@ -199,8 +208,8 @@ struct ToneOverviewWidget: Widget {
         StaticConfiguration(kind: "ToneOverview", provider: ToneProvider()) { entry in
             ToneOverviewWidgetView(entry: entry)
         }
-        .configurationDisplayName("Readiness Overview")
-        .description("Readiness, sleep and strain at a glance.")
+        .configurationDisplayName("Tone Rings Overview")
+        .description("Strain, readiness and sleep rings at a glance.")
         .supportedFamilies([.systemMedium])
     }
 }
