@@ -106,8 +106,9 @@ enum DailySummaryBuilder {
             lines.append(soundLine)
         }
         if let planner, let bedtime = planner.recommendedBedtimeMinutes {
-            let wake = planner.habitualWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–"
-            lines.append("- Tonight's plan: sleep need \(Fmt.hm(planner.projectedNeedMinutes)) h, recommended bedtime \(Fmt.clockFromMinutes(bedtime)), habitual wake \(wake)")
+            let wake = planner.effectiveWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–"
+            let wakeLabel = planner.usesCustomWakeTime ? "set wake" : "habitual wake"
+            lines.append("- Tonight's plan: sleep need \(Fmt.hm(planner.projectedNeedMinutes)) h, recommended bedtime \(Fmt.clockFromMinutes(bedtime)), \(wakeLabel) \(wake)")
         }
         lines.append("")
 
@@ -159,25 +160,6 @@ enum DailySummaryBuilder {
             }
         } else {
             lines.append("- Tone Age: no data")
-        }
-        lines.append("")
-
-        lines.append("BLOOD TEST MARKERS")
-        if let summary = model.bloodSummary, !summary.results.isEmpty {
-            lines.append("- Last test: \(summary.lastPanelDate ?? "–") · \(summary.panelCount) panel(s)")
-            lines.append("- Optimal \(summary.optimalCount), borderline \(summary.borderlineCount), out of range \(summary.outOfRangeCount)")
-            let flagged = summary.attentionResults
-            if flagged.isEmpty {
-                lines.append("- All tracked markers in the optimal range.")
-            } else {
-                let parts = flagged.map { result -> String in
-                    let value = BloodMarkerDefinition.formatValue(result.latest.value, decimals: result.definition.decimals)
-                    return "\(result.definition.name) \(value) \(result.definition.unit) (\(result.status.label))"
-                }
-                lines.append("- Needs attention: \(parts.joined(separator: "; "))")
-            }
-        } else {
-            lines.append("- No blood tests logged.")
         }
         lines.append("")
 

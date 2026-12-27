@@ -2,40 +2,6 @@ import WidgetKit
 import SwiftUI
 import ActivityKit
 
-private let fallbackGroup = "group.com.kukumtu.tone"
-
-private let appGroup: String = {
-    let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-    let hostApp = Bundle(url: appURL)
-
-    var candidates: [String] = []
-    for bundle in [Bundle.main, hostApp].compactMap({ $0 }) {
-        if let groups = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
-            candidates.append(contentsOf: groups)
-        } else if let group = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? String {
-            candidates.append(group)
-        }
-    }
-    candidates.append(fallbackGroup)
-    if let bundleID = hostApp?.bundleIdentifier {
-        candidates.append("group." + bundleID)
-    }
-    if let bundleID = Bundle.main.bundleIdentifier {
-        candidates.append("group." + bundleID)
-    }
-    var seen = Set<String>()
-    let unique = candidates.filter { seen.insert($0).inserted }
-    if let withData = unique.first(where: { group in
-        let defaults = UserDefaults(suiteName: group)
-        return defaults?.object(forKey: "readiness.updatedAt") != nil
-            || defaults?.object(forKey: "readiness.score") != nil
-    }) {
-        return withData
-    }
-    return unique.first {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
-    } ?? fallbackGroup
-}()
 
 struct ToneEntry: TimelineEntry {
     let date: Date
@@ -62,23 +28,15 @@ struct ToneProvider: TimelineProvider {
     }
 
     private func readEntry() -> ToneEntry {
-        let defaults = UserDefaults(suiteName: appGroup)
-        func intValue(_ key: String) -> Int? {
-            guard defaults?.object(forKey: key) != nil else { return nil }
-            return defaults?.integer(forKey: key)
-        }
-        func doubleValue(_ key: String) -> Double? {
-            guard defaults?.object(forKey: key) != nil else { return nil }
-            return defaults?.double(forKey: key)
-        }
+        let snapshot = WidgetSharedStore.load()
         return ToneEntry(
             date: Date(),
-            score: intValue("readiness.score"),
-            zone: defaults?.string(forKey: "readiness.zone") ?? "none",
-            confidence: defaults?.string(forKey: "readiness.confidence") ?? "low",
-            hrvNights: defaults?.integer(forKey: "readiness.hrvNights") ?? 0,
-            sleepPerformance: doubleValue("sleep.performance"),
-            strain: doubleValue("strain.value")
+            score: snapshot?.readiness,
+            zone: snapshot?.zone ?? "none",
+            confidence: snapshot?.confidence ?? "low",
+            hrvNights: snapshot?.hrvNights ?? 0,
+            sleepPerformance: snapshot?.sleepPerformance,
+            strain: snapshot?.strain
         )
     }
 }

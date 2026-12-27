@@ -100,10 +100,12 @@ struct SleepArchitectureView: View {
         let purple = Theme.purple
         return SectionCard(
             "Sleep Planner",
-            subtitle: "Required sleep duration and bedtime recommendation from your recent wake habits, current sleep debt, today's strain and your sleep goal.",
+            subtitle: "Required sleep duration and bedtime recommendation from your current sleep debt, today's strain and sleep goal, planned around your habitual or chosen wake time.",
             accent: purple
         ) {
             VStack(alignment: .leading, spacing: 12) {
+                wakeTimeSelector(planner)
+
                 if let planner {
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -115,8 +117,8 @@ struct SleepArchitectureView: View {
                                 .font(Theme.display(42, .black))
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.textPrimary)
-                            if let wake = planner.habitualWakeMinutes {
-                                Text("Habitual wake \(Fmt.clockFromMinutes(wake))")
+                            if let wake = planner.effectiveWakeMinutes {
+                                Text("\(planner.usesCustomWakeTime ? "Set wake" : "Habitual wake") \(Fmt.clockFromMinutes(wake))")
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(purple)
                             }
@@ -155,8 +157,8 @@ struct SleepArchitectureView: View {
                     }
 
                     Text(planner.recommendedBedtimeMinutes != nil
-                         ? "Aim for \(Fmt.hm(planner.projectedNeedMinutes)) h of sleep. With your usual wake time, be in bed by \(Fmt.clockFromMinutes(planner.recommendedBedtimeMinutes ?? 0)) to meet your goal. Base sleep need can be changed in Settings."
-                         : "Keep logging a few nights with sleep timing to calculate a recommended bedtime. Projected need and sleep debt are already available.")
+                         ? "Aim for \(Fmt.hm(planner.projectedNeedMinutes)) h of sleep. With \(planner.usesCustomWakeTime ? "your set wake time" : "your usual wake time"), be in bed by \(Fmt.clockFromMinutes(planner.recommendedBedtimeMinutes ?? 0)) to meet your goal. Base sleep need can be changed in Settings."
+                         : "Set a wake time above or keep logging a few nights with sleep timing to calculate a recommended bedtime. Projected need and sleep debt are already available.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
 
@@ -205,6 +207,97 @@ struct SleepArchitectureView: View {
                 }
             }
         }
+    }
+
+    private func wakeTimeSelector(_ planner: BedtimeRecommendation?) -> some View {
+        let isCustom = model.wakeTimeOverrideMinutes != nil
+        let habitual = planner?.habitualWakeMinutes
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("WAKE TIME")
+                        .font(Theme.label(9, .heavy))
+                        .kerning(1.0)
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(isCustom ? "Custom wake time" : "Habitual wake time")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                Spacer(minLength: 6)
+                Picker("Wake time mode", selection: wakeModeBinding) {
+                    Text("Habitual").tag(false)
+                    Text("Set time").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 150)
+            }
+            if isCustom {
+                HStack(spacing: 8) {
+                    DatePicker("Wake at", selection: wakeTimeBinding, displayedComponents: .hourAndMinute)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .tint(Theme.purple)
+                    Spacer(minLength: 4)
+                    if let habitual {
+                        Text("Habitual \(Fmt.clockFromMinutes(habitual))")
+                            .font(Theme.label(9, .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Text("Bedtime uses this wake time with your projected sleep need (sleep debt, today's strain and base goal).")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let habitual {
+                Text("Using your 7-night average wake time of \(Fmt.clockFromMinutes(habitual)). Switch to Set time to plan around a specific wake-up time.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("No wake history yet. Switch to Set time to choose tomorrow's wake-up time.")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(11)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.cardElevated.opacity(0.55)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.stroke.opacity(0.55), lineWidth: 1))
+    }
+
+    private var wakeModeBinding: Binding<Bool> {
+        Binding(
+            get: { model.wakeTimeOverrideMinutes != nil },
+            set: { custom in
+                if custom {
+                    if model.wakeTimeOverrideMinutes == nil {
+                        let fallback = Int((model.bedtimePlanner?.habitualWakeMinutes ?? 7 * 60).rounded())
+                        model.wakeTimeOverrideMinutes = min(max(fallback, 0), 1439)
+                    }
+                } else {
+                    model.wakeTimeOverrideMinutes = nil
+                }
+            }
+        )
+    }
+
+    private var wakeTimeBinding: Binding<Date> {
+        Binding(
+            get: {
+                let minutes = model.wakeTimeOverrideMinutes ?? Int((model.bedtimePlanner?.habitualWakeMinutes ?? 7 * 60).rounded())
+                return dateFromWakeMinutes(minutes)
+            },
+            set: { newDate in
+                let comps = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                let minutes = (comps.hour ?? 7) * 60 + (comps.minute ?? 0)
+                model.wakeTimeOverrideMinutes = min(max(minutes, 0), 1439)
+            }
+        )
+    }
+
+    private func dateFromWakeMinutes(_ minutes: Int) -> Date {
+        let start = Calendar.current.startOfDay(for: Date())
+        return start.addingTimeInterval(Double(min(max(minutes, 0), 1439)) * 60)
     }
 
     private func sleepTimingClassification(minutes: Double?, baseline: Double?) -> (label: String, color: Color) {

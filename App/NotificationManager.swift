@@ -60,7 +60,7 @@ enum ToneNotifications {
             parts.append("Aim for \(Fmt.hm(projectedNeedMinutes)) h of sleep.")
         }
         if let wakeTimeMinutes {
-            parts.append("Habitual wake \(Fmt.clockFromMinutes(wakeTimeMinutes)).")
+            parts.append("Wake at \(Fmt.clockFromMinutes(wakeTimeMinutes)).")
         }
         content.body = parts.joined(separator: " ")
         content.sound = .default

@@ -26,6 +26,7 @@ final class AppModel {
         static let age = "tone.calc.age"
         static let sex = "tone.calc.sex"
         static let maxHR = "tone.calc.maxHROverride"
+        static let wakeOverride = "tone.sleep.wakeOverrideMinutes"
         static let lastSync = "tone.sync.lastSyncAt"
         static let notifications = "tone.notify.enabled"
         static let connectedAt = "tone.auth.connectedAt"
@@ -75,6 +76,18 @@ final class AppModel {
             recomputeAll()
         }
     }
+    /// Optional wake-up time for tomorrow as minutes since midnight.
+    /// nil means use the recent habitual wake time.
+    var wakeTimeOverrideMinutes: Int? {
+        didSet {
+            if let wakeTimeOverrideMinutes {
+                defaults.set(wakeTimeOverrideMinutes, forKey: Keys.wakeOverride)
+            } else {
+                defaults.removeObject(forKey: Keys.wakeOverride)
+            }
+            rescheduleRoutineNotifications()
+        }
+    }
     var lastSyncAt: Date? {
         didSet {
             if let lastSyncAt {
@@ -111,7 +124,6 @@ final class AppModel {
     // Data & derived metrics
     let store: MetricsStore
     let journal: JournalStore
-    let bloodTests: BloodTestStore
     let muscleFocus: MuscleFocusStore
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:]
@@ -123,7 +135,6 @@ final class AppModel {
     private(set) var healthspanIsWeeklySnapshot = false
     private(set) var journalEntries: [String: JournalEntry] = [:]
     private(set) var journalImpacts: [JournalMetricImpact] = []
-    private(set) var bloodSummary: BloodMarkerSummary?
     private(set) var muscleFreshness: MuscleFreshnessResult?
 
     private let defaults = UserDefaults.standard
@@ -134,7 +145,6 @@ final class AppModel {
             .appendingPathComponent("Tone", isDirectory: true)
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
-        bloodTests = BloodTestStore(directory: directory)
         muscleFocus = MuscleFocusStore(directory: directory)
 
         clientID = defaults.string(forKey: Keys.clientID) ?? ""
@@ -146,6 +156,7 @@ final class AppModel {
         age = (defaults.object(forKey: Keys.age) as? Int) ?? 30
         sex = (defaults.string(forKey: Keys.sex)).flatMap(BiologicalSex.init(rawValue:)) ?? .unspecified
         maxHROverride = (defaults.object(forKey: Keys.maxHR) as? Double) ?? 0
+        wakeTimeOverrideMinutes = defaults.object(forKey: Keys.wakeOverride) as? Int
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
@@ -161,11 +172,6 @@ final class AppModel {
         let startDay = DayKey.today()
         todayKey = startDay
         selectedDayKey = startDay
-
-        if demoMode && bloodTests.panels.isEmpty {
-            bloodTests.replaceAll(DemoData.generateBloodPanels())
-            bloodTests.save()
-        }
 
         recomputeAll()
         rescheduleRoutineNotifications()
@@ -195,26 +201,6 @@ final class AppModel {
     private(set) var hasData = false
 
     var availableKeys: [String] { store.sortedKeys }
-    var bloodPanels: [BloodTestPanel] { bloodTests.sortedPanels }
-
-    // MARK: - Blood tests
-
-    func saveBloodPanel(_ panel: BloodTestPanel) {
-        bloodTests.upsert(panel)
-        bloodTests.save()
-        recomputeBloodMarkers()
-    }
-
-    func deleteBloodPanel(id: String) {
-        bloodTests.delete(id: id)
-        bloodTests.save()
-        recomputeBloodMarkers()
-    }
-
-    private func recomputeBloodMarkers() {
-        bloodSummary = BloodMarkerEngine.summarize(panels: bloodTests.sortedPanels, sex: sex)
-    }
-
     // MARK: - Muscle freshness
 
     func setMuscleFocus(for workoutID: String, groups: Set<MuscleGroup>) {
@@ -335,11 +321,11 @@ final class AppModel {
         let strainToday = strainResults[key]?.strain ?? 0
         let recentWakes = store.chronological(upTo: key, count: 7)
             .compactMap { sleepAnalyses[$0.date]?.wakeTime }
-        guard !recentWakes.isEmpty else { return nil }
         return SleepEngine.bedtimeRecommendation(
             currentDebtMinutes: debt,
             strainToday: strainToday,
             recentWakeTimes: recentWakes,
+            wakeTimeOverrideMinutes: wakeTimeOverrideMinutes.map(Double.init),
             config: sleepConfig
         )
     }
@@ -362,7 +348,7 @@ final class AppModel {
         let started = BedtimeLiveActivity.startOrUpdate(
             bedtime: bedtime,
             projectedNeedMinutes: planner.projectedNeedMinutes,
-            wakeTimeMinutes: planner.habitualWakeMinutes
+            wakeTimeMinutes: planner.effectiveWakeMinutes
         )
         bedtimeCountdownActive = started
         if started {
@@ -436,7 +422,6 @@ final class AppModel {
         )
         recomputeJournalInsights()
         recomputeHealthspan()
-        recomputeBloodMarkers()
         refreshMuscleFreshness()
 
         if store.days[selectedDayKey] == nil, selectedDayKey != todayKey, let last = store.sortedKeys.last {
@@ -516,8 +501,6 @@ final class AppModel {
         store.save()
         journal.replaceAll(dataset.journal)
         journal.save()
-        bloodTests.replaceAll(DemoData.generateBloodPanels())
-        bloodTests.save()
         muscleFocus.replaceAll([:])
         muscleFocus.save()
         demoMode = true
@@ -555,7 +538,6 @@ final class AppModel {
             if demoMode {
                 store.wipe()
                 journal.wipe()
-                bloodTests.wipe()
                 muscleFocus.wipe()
                 demoMode = false
             }
@@ -652,8 +634,8 @@ final class AppModel {
     func resetAll() {
         store.wipe()
         journal.wipe()
-        bloodTests.wipe()
         muscleFocus.wipe()
+        wakeTimeOverrideMinutes = nil
         syncLog = []
         lastSyncAt = nil
         connectedAt = nil
@@ -695,7 +677,7 @@ final class AppModel {
             ToneNotifications.scheduleBedtimeReminder(
                 bedtime: bedtime,
                 projectedNeedMinutes: planner.projectedNeedMinutes,
-                wakeTimeMinutes: planner.habitualWakeMinutes
+                wakeTimeMinutes: planner.effectiveWakeMinutes
             )
         } else {
             ToneNotifications.cancelBedtimeReminder()
@@ -718,7 +700,7 @@ final class AppModel {
             bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
                 bedtime: bedtime,
                 projectedNeedMinutes: planner.projectedNeedMinutes,
-                wakeTimeMinutes: planner.habitualWakeMinutes
+                wakeTimeMinutes: planner.effectiveWakeMinutes
             )
             return
         }
@@ -732,7 +714,7 @@ final class AppModel {
             bedtimeCountdownActive = BedtimeLiveActivity.startOrUpdate(
                 bedtime: bedtime,
                 projectedNeedMinutes: planner.projectedNeedMinutes,
-                wakeTimeMinutes: planner.habitualWakeMinutes
+                wakeTimeMinutes: planner.effectiveWakeMinutes
             )
         } else {
             bedtimeCountdownActive = false
@@ -771,10 +753,6 @@ final class AppModel {
             store.save()
             journal.replaceAll(dataset.journal)
             journal.save()
-            if bloodTests.panels.isEmpty {
-                bloodTests.replaceAll(DemoData.generateBloodPanels())
-                bloodTests.save()
-            }
             selectedDayKey = todayKey
             recomputeAll()
         }

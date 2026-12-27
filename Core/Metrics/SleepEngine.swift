@@ -59,7 +59,11 @@ public struct BedtimeRecommendation: Sendable {
     public let projectedNeedMinutes: Double
     /// Gewohnte Aufwachzeit als Minuten seit Mitternacht (nil ohne Historie).
     public let habitualWakeMinutes: Double?
-    /// Empfohlene Zubettgehzeit als Minuten seit Mitternacht (nil ohne Historie).
+    /// Tatsächlich verwendete Aufwachzeit (gesetzte Zeit oder Gewohnheit).
+    public let effectiveWakeMinutes: Double?
+    /// True, wenn eine benutzerdefinierte Aufwachzeit verwendet wird.
+    public let usesCustomWakeTime: Bool
+    /// Empfohlene Zubettgehzeit als Minuten seit Mitternacht (nil ohne Aufwachzeit).
     public let recommendedBedtimeMinutes: Double?
     /// Aktuelle Schlafschuld (Minuten), auf der die Projektion basiert.
     public let debtMinutes: Double
@@ -73,30 +77,41 @@ public enum SleepEngine {
         currentDebtMinutes: Double,
         strainToday: Double,
         recentWakeTimes: [Date],
+        wakeTimeOverrideMinutes: Double? = nil,
         config: SleepEngineConfig = SleepEngineConfig()
     ) -> BedtimeRecommendation {
         let strainBoost = Stats.clamp((strainToday - 8) / 13, 0, 1) * config.strainNeedBoostMaxMinutes
         var need = config.baselineNeedMinutes + currentDebtMinutes * config.debtRepayFraction + strainBoost
         need = Stats.clamp(need, config.baselineNeedMinutes - 30, config.baselineNeedMinutes + 150)
 
-        guard !recentWakeTimes.isEmpty else {
+        // Aufwachzeiten liegen morgens (kein Mitternachts-Übergang) → einfacher Mittelwert.
+        let wakeMinutes = recentWakeTimes.map { clockMinutes(of: $0) }
+        let habitualWake: Double? = wakeMinutes.isEmpty ? nil : Stats.mean(wakeMinutes)
+        let overrideWake: Double? = wakeTimeOverrideMinutes.map { value in
+            ((value.truncatingRemainder(dividingBy: 1440)) + 1440).truncatingRemainder(dividingBy: 1440)
+        }
+        let effectiveWake = overrideWake ?? habitualWake
+        let usesCustom = overrideWake != nil
+
+        guard let effectiveWake else {
             return BedtimeRecommendation(
                 projectedNeedMinutes: need,
                 habitualWakeMinutes: nil,
+                effectiveWakeMinutes: nil,
+                usesCustomWakeTime: usesCustom,
                 recommendedBedtimeMinutes: nil,
                 debtMinutes: currentDebtMinutes
             )
         }
 
-        // Aufwachzeiten liegen morgens (kein Mitternachts-Übergang) → einfacher Mittelwert.
-        let wakeMinutes = recentWakeTimes.map { clockMinutes(of: $0) }
-        let habitualWake = Stats.mean(wakeMinutes)
-        let bedtime = ((habitualWake - need).truncatingRemainder(dividingBy: 1440) + 1440)
+        let bedtime = ((effectiveWake - need).truncatingRemainder(dividingBy: 1440) + 1440)
             .truncatingRemainder(dividingBy: 1440)
 
         return BedtimeRecommendation(
             projectedNeedMinutes: need,
             habitualWakeMinutes: habitualWake,
+            effectiveWakeMinutes: effectiveWake,
+            usesCustomWakeTime: usesCustom,
             recommendedBedtimeMinutes: bedtime,
             debtMinutes: currentDebtMinutes
         )

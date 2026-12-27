@@ -139,8 +139,8 @@ private enum GuideContent {
             entries: [
                 GuideEntry(
                     "Sleep Planner",
-                    "What it’s saying: “How much sleep do I need, and when should I go to bed?” Sleep Planner projects tonight’s need from your base sleep goal, current sleep debt and today’s strain, then subtracts that from your habitual wake time from the last 7 nights.",
-                    "Recommended bedtime: the time to get into bed to meet the projected need with your usual wake time. Projected need: base sleep need + 30% of debt + strain boost. Habitual wake: average of recent wake times. Current sleep debt: accumulated shortfall, repaid slowly by oversleeping.\n\nWhen reminders are enabled you get a notification 30 minutes before the recommended bedtime, and a Live Activity counts down the time remaining on your Lock Screen and Dynamic Island. You can also start the countdown yourself from the Sleep Planner card.\n\nYour base sleep goal can be changed in Settings → Base sleep need."
+                    "What it’s saying: “How much sleep do I need, and when should I go to bed?” Sleep Planner projects tonight’s need from your base sleep goal, current sleep debt and today’s strain, then subtracts that from your wake time. Choose Habitual to use your 7-night average wake time, or Set time to enter a specific wake-up time for tomorrow — the bedtime recalculates immediately.",
+                    "Recommended bedtime: the time to get into bed to meet the projected need with your chosen wake time (habitual or custom). Projected need: base sleep need + 30% of debt + strain boost. Habitual wake: average of recent wake times. Current sleep debt: accumulated shortfall, repaid slowly by oversleeping.\n\nWhen reminders are enabled you get a notification 30 minutes before the recommended bedtime, and a Live Activity counts down the time remaining on your Lock Screen and Dynamic Island. You can also start the countdown yourself from the Sleep Planner card.\n\nYour base sleep goal can be changed in Settings → Base sleep need."
                 ),
                 GuideEntry(
                     "Hypnogram",
@@ -168,18 +168,6 @@ private enum GuideContent {
                     "Pace of Aging (ratio)",
                     "What it’s saying: “Am I estimated to be aging faster or slower than calendar time?” Pace = Tone Age ÷ chronological age.",
                     "Below 1.00×: aging slower than calendar time (for example 0.95× = about 5% slower). Around 1.00×: typical pace. Above 1.00×: estimated to be aging faster.\n\nUpdated weekly: one snapshot per completed Monday–Sunday week, with a weekly trend chart. Ask a clinician about persistent changes."
-                )
-            ]
-        ),
-        GuideSection(
-            title: "Blood Test Markers",
-            summary: "Manual lab results compared with common optimal ranges and shown as trends over time.",
-            accent: Theme.pink,
-            entries: [
-                GuideEntry(
-                    "Blood markers & optimal ranges",
-                    "What it’s saying: “How do my latest lab values compare with common optimal and standard reference ranges?” Tone stores the panels you enter manually and classifies each marker.",
-                    "Optimal (green): within the common optimal range.\n\nBorderline (yellow): inside the standard reference range but outside the optimal range.\n\nOut of range (red): below or above the standard adult reference range.\n\nRanges shown are common adult optimal/standard values that vary by lab, age and sex — set your sex in Settings for tailored ranges. Tap any marker to see its trend, history and explanation. Tone is not a medical device; discuss flagged results with your clinician."
                 )
             ]
         ),
