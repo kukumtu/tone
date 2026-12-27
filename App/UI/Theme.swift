@@ -153,6 +153,46 @@ enum Theme {
         }
     }
 
+    // MARK: - Blood markers
+
+    static func bloodStatusColor(_ status: BloodMarkerStatus) -> Color {
+        switch status {
+        case .optimal: return green
+        case .borderline: return yellow
+        case .outOfRange: return red
+        }
+    }
+
+    static func bloodCategoryColor(_ category: BloodMarkerCategory) -> Color {
+        switch category {
+        case .heart: return red
+        case .metabolic: return orange
+        case .inflammation: return yellow
+        case .hormones: return purple
+        case .nutrients: return green
+        case .liverKidney: return accent
+        case .bloodCount: return pink
+        }
+    }
+
+    // MARK: - Muscle freshness
+
+    static func muscleFreshnessColor(_ score: Int?) -> Color {
+        guard let score else { return textSecondary }
+        if score >= MuscleFreshnessEngine.freshThreshold { return green }
+        if score >= 50 { return yellow }
+        return red
+    }
+
+    static func muscleFreshnessTitle(_ score: Int?) -> String {
+        guard let score else { return "No data" }
+        switch MuscleFreshnessStatus.from(freshness: score) {
+        case .fresh: return "Fresh"
+        case .recovering: return "Recovering"
+        case .fatigued: return "Fatigued"
+        }
+    }
+
 }
 
 extension Color {

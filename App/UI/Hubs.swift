@@ -26,12 +26,26 @@ struct InsightsHubView: View {
                                 value: model.selectedAnalysis?.parasympatheticScore.map { "\($0)" } ?? "–"
                             ) { AdvancedReadinessView() }
                             HubLink(
+                                icon: "dumbbell.fill",
+                                color: Theme.green,
+                                title: "Muscle Freshness",
+                                subtitle: "Per-muscle recovery map from recent workouts with estimated time to full freshness.",
+                                value: model.muscleFreshness.map { "\($0.overallFreshness)%" } ?? "–"
+                            ) { MuscleFreshnessView() }
+                            HubLink(
                                 icon: "hourglass",
                                 color: Theme.teal,
                                 title: "Tone Age",
                                 subtitle: "Tone Age and Pace of Aging from 9 health metrics, refreshed weekly.",
                                 value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f yrs", $0) } ?? "–"
                             ) { HealthspanView() }
+                            HubLink(
+                                icon: "testtube.2",
+                                color: Theme.pink,
+                                title: "Blood Test Markers",
+                                subtitle: "Track lab biomarkers such as ApoB, LDL, HbA1c, hs-CRP, vitamin D and testosterone.",
+                                value: model.bloodSummary.map { $0.flaggedCount > 0 ? "\($0.flaggedCount) flagged" : "All optimal" } ?? "No tests"
+                            ) { BloodMarkersView() }
                             HubLink(
                                 icon: "bed.double.fill",
                                 color: Theme.purple,

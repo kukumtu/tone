@@ -4,7 +4,7 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 
 ## Views
 
-1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), RHR, HRV, sleep, activity, confidence, contributor breakdown (Activity uses previous day's steps), 8 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Oxygen Dips, Daily Strain, Tone Age) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
+1. **Home dashboard** — overall readiness (High 67–100 / Medium 34–66 / Low 0–33 ranges), RHR, HRV, sleep, activity, confidence, contributor breakdown (Activity uses previous day's steps), 10 quick tiles (ANS Balance, Training Load, Recovery Debt, Sleep Regularity, Stress Level, Oxygen Dips, Daily Strain, Tone Age, Muscle Freshness, Blood Markers) and the Daily Check-in. The date strip auto-scrolls so the current/selected date stays visible.
 2. **ANS Balance & Stress** — HRV/RHR ratio, RSA proxy (with calibrating state until 5 nights), Stress Level Prediction (4 bands, optional personal 90-day quartiles with calibrating state), Overnight HR Recovery vs 30-day averages, multi-signal strain index (50 = baseline), Illness Early Warning, Sleep Efficiency vs RHR Coupling and Strain Alerts (Insights).
 3. **Advanced Readiness** — Parasympathetic Recovery Score ("Rest and Digest") and Sympathetic Load Index ("Fight or Flight") (Insights).
 4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with bedtime notification/Live Activity countdown, Time to Fall Asleep and Time to Sound Sleep cards (vs 30-day average, Fast/Normal/Late; main sleep only), Sleep Regularity Index, Sleep vs Physiological Recovery gap, hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
@@ -13,8 +13,10 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, 7/30-day readiness trend and daily training load (Trends).
 8. **Readiness Radar** — radar chart of RHR, respiration, sleep, HRV and activity vs personal baseline (Trends).
 9. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
+10. **Blood Test Markers** — manual blood-panel entry (date, lab, notes) for 34 markers across heart, metabolic, inflammation, hormones, nutrients, liver/kidney and blood count. Shows optimal vs standard reference ranges (tailored to profile sex), latest-vs-previous deltas, per-marker history trends and plain-language explanations.
+11. **Muscle Freshness** — front/back body map with per-muscle recovery estimated from the last 7 days of workouts, automatic name-based muscle mapping, estimated time to full recovery, contributing workouts and editable per-workout muscle focus.
 
-Additional screens: **Tone Age** (weekly Tone Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat), widget, and bedtime Live Activity.
+Additional screens: **Tone Age** (weekly Tone Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including blood markers and muscle freshness), widget, and bedtime Live Activity.
 
 ## Screenshots (mock data)
 
@@ -38,7 +40,7 @@ Individual screens are 1179×2556 iPhone-ratio mockups; the overview collage is 
 - **Readiness activity**: the Activity contributor uses the previous completed day's steps, so morning readiness isn't penalized for 0 steps so far today.
 - **Confidence scoring**: fewer than 7 HRV nights marks ANS/composite readiness as low confidence; 7–13 moderate; 14+ high.
 - **Stress bands**: Stress Level Prediction uses Relaxed 0–19 / Normal 20–39 / Moderate 40–66 / High 67–100, with optional personal 90-day quartile bands (calibrating until 30 days).
-- **On-device only**: JSON in Application Support, no server, no analytics.
+- **On-device only**: JSON in Application Support, no server, no analytics. Blood panels (`bloodtests.json`) and workout muscle-focus overrides (`musclefocus.json`) stay local alongside days and journal data.
 
 ## Custom-derived indicators
 

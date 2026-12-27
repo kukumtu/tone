@@ -294,7 +294,55 @@ struct HomeView: View {
                 )
             }
             .buttonStyle(.plain)
+
+            NavigationLink { MuscleFreshnessView() } label: {
+                MetricTile(
+                    title: "Muscle Freshness",
+                    value: model.muscleFreshness.map { "\($0.overallFreshness)" } ?? "–",
+                    unit: "/100",
+                    sub: muscleFreshnessSub,
+                    color: muscleFreshnessTileColor,
+                    icon: "dumbbell.fill"
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink { BloodMarkersView() } label: {
+                MetricTile(
+                    title: "Blood Markers",
+                    value: model.bloodSummary.map { "\($0.optimalCount)/\($0.results.count)" } ?? "–",
+                    unit: "optimal",
+                    sub: bloodTileSub,
+                    color: bloodTileColor,
+                    icon: "testtube.2"
+                )
+            }
+            .buttonStyle(.plain)
         }
+    }
+
+    private var muscleFreshnessSub: String {
+        guard let result = model.muscleFreshness else { return "No data" }
+        if !result.hasWorkoutData { return "No recent workouts" }
+        return result.overallStatus.label
+    }
+
+    private var muscleFreshnessTileColor: Color {
+        guard let result = model.muscleFreshness else { return Theme.textSecondary }
+        return Theme.muscleFreshnessColor(result.overallFreshness)
+    }
+
+    private var bloodTileSub: String {
+        guard let summary = model.bloodSummary else { return "No tests yet" }
+        if summary.flaggedCount > 0 { return "\(summary.flaggedCount) flagged" }
+        return "All optimal"
+    }
+
+    private var bloodTileColor: Color {
+        guard let summary = model.bloodSummary else { return Theme.textSecondary }
+        if summary.outOfRangeCount > 0 { return Theme.red }
+        if summary.borderlineCount > 0 { return Theme.yellow }
+        return Theme.green
     }
 
     private var ansTileColor: Color {

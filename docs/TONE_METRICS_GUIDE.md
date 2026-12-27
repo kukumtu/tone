@@ -701,3 +701,35 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 | Sympathetic load | Weighted load: HRV suppression .30, RHR elevation .25, Resp elevation .15, Temp .10, elevated-HR min .20 |
 | HRR usage points | Σ zone minutes × [0.5, 1, 1.5, 2, 2.5, 3]; capacity = `10 + 50 × readiness/100` |
 | Journal correlation delta | `mean(next-night metric with factor) − mean(without)`; solid if n≥5 each and |delta| > 2 × Welch SE |
+| Blood marker status | Out of range if outside reference bounds; borderline if inside reference but outside optimal bounds; otherwise optimal. |
+| Blood marker delta | `latest value − previous panel value` for the same marker. |
+| Muscle fatigue | `Σ 60 × intensity × clamp(duration/60, 0.35, 2.2) × focusWeight × exp(−elapsedHours ÷ tau)`; `tau = recoveryHours ÷ 2.5`; freshness = `100 − fatigue`, clamped 0–100. |
+| Ready-in estimate | `tau × ln(fatigue ÷ 20)` hours while fatigue > 20 (freshness below 80). |
+
+---
+
+## 15. Blood Test Markers screen
+
+Blood panels are entered manually and stored locally in `bloodtests.json` (date, optional lab/notes, and values for any of 34 markers).
+
+| Item | Meaning | Interpretation |
+|---|---|---|
+| **Optimal / Borderline / Out of range** | Each marker is compared with a common adult optimal range and a wider standard reference range. | Green = inside the optimal range. Yellow = inside the standard reference range but outside optimal. Red = below or above the standard reference range. Ranges vary by lab, age and sex; set profile sex in Settings for sex-specific ranges where available. |
+| **Needs Attention** | Out-of-range markers first, then borderline markers. | Quick list of values worth discussing with a clinician; not a diagnosis. |
+| **Marker categories** | Heart Health, Metabolic, Inflammation, Hormones, Nutrients, Liver & Kidney, Blood Count. | Each row shows latest value, unit, status and optimal range; tapping opens trend, history and a plain-language explanation. |
+| **Trend** | Line chart of all recorded panels for that marker, plus a newest-first reading list. | Direction and persistence matter more than one lab draw; compare with prior panels. |
+| **Test History** | All saved panels, newest first; tap to edit or delete. | Editing replaces the panel values; deleting recomputes the summary. |
+
+---
+
+## 16. Muscle Freshness screen
+
+Muscle freshness is an estimate from recent workouts (last 7 days), not a measured physiological value.
+
+| Item | Meaning | Interpretation |
+|---|---|---|
+| **Workout → muscle mapping** | Workout names are matched to 11 muscle groups (chest, back, shoulders, biceps, triceps, forearms, core, glutes, quads, hamstrings, calves). Unknown names default to light full-body load. | Edit focus on any recent workout to override the automatic mapping; overrides are stored in `musclefocus.json`. |
+| **Session dose** | Duration × intensity (from workout strain when HR data exists, otherwise average HR) × muscle focus weight. | Longer and harder sessions add more fatigue; cardio sessions emphasize legs and core, strength sessions spread across the body. |
+| **Per-muscle freshness** | 100 − accumulated decayed fatigue, clamped 0–100. Each muscle has a typical recovery window (24–72 h) used for exponential decay. | Fresh 80–100 (green) / Recovering 50–79 (yellow) / Fatigued below 50 (red). |
+| **Ready-in hours** | Hours until modeled freshness returns to 80. | Approximate — based on workout data and typical recovery windows, not EMG or lab markers. |
+| **Body map** | Front and back silhouettes colored by each muscle's freshness. | At-a-glance view of which areas are loaded and which are fresh. |

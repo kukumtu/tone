@@ -170,6 +170,30 @@ private enum GuideContent {
                     "Below 1.00×: aging slower than calendar time (for example 0.95× = about 5% slower). Around 1.00×: typical pace. Above 1.00×: estimated to be aging faster.\n\nUpdated weekly: one snapshot per completed Monday–Sunday week, with a weekly trend chart. Ask a clinician about persistent changes."
                 )
             ]
+        ),
+        GuideSection(
+            title: "Blood Test Markers",
+            summary: "Manual lab results compared with common optimal ranges and shown as trends over time.",
+            accent: Theme.pink,
+            entries: [
+                GuideEntry(
+                    "Blood markers & optimal ranges",
+                    "What it’s saying: “How do my latest lab values compare with common optimal and standard reference ranges?” Tone stores the panels you enter manually and classifies each marker.",
+                    "Optimal (green): within the common optimal range.\n\nBorderline (yellow): inside the standard reference range but outside the optimal range.\n\nOut of range (red): below or above the standard adult reference range.\n\nRanges shown are common adult optimal/standard values that vary by lab, age and sex — set your sex in Settings for tailored ranges. Tap any marker to see its trend, history and explanation. Tone is not a medical device; discuss flagged results with your clinician."
+                )
+            ]
+        ),
+        GuideSection(
+            title: "Muscle Freshness",
+            summary: "Per-muscle recovery estimate from recent workout names, duration and heart-rate load.",
+            accent: Theme.green,
+            entries: [
+                GuideEntry(
+                    "Muscle Freshness (0–100 per muscle)",
+                    "What it’s saying: “Which muscles are recovered and which are still carrying fatigue from recent workouts?” Tone maps each workout to muscle groups (from its name, or from your edit) and applies a decay model using each muscle’s typical recovery time.",
+                    "Fresh (80–100, green): recovered and ready for load.\n\nRecovering (50–79, yellow): some residual fatigue — moderate or technique work is reasonable.\n\nFatigued (below 50, red): still recovering — prioritize rest or train other groups.\n\nThis is an estimate from workout names, duration and heart rate, not EMG or lab data. Edit a workout’s muscle focus to correct the automatic mapping."
+                )
+            ]
         )
     ]
 }

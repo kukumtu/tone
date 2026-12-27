@@ -162,6 +162,46 @@ enum DailySummaryBuilder {
         }
         lines.append("")
 
+        lines.append("BLOOD TEST MARKERS")
+        if let summary = model.bloodSummary, !summary.results.isEmpty {
+            lines.append("- Last test: \(summary.lastPanelDate ?? "–") · \(summary.panelCount) panel(s)")
+            lines.append("- Optimal \(summary.optimalCount), borderline \(summary.borderlineCount), out of range \(summary.outOfRangeCount)")
+            let flagged = summary.attentionResults
+            if flagged.isEmpty {
+                lines.append("- All tracked markers in the optimal range.")
+            } else {
+                let parts = flagged.map { result -> String in
+                    let value = BloodMarkerDefinition.formatValue(result.latest.value, decimals: result.definition.decimals)
+                    return "\(result.definition.name) \(value) \(result.definition.unit) (\(result.status.label))"
+                }
+                lines.append("- Needs attention: \(parts.joined(separator: "; "))")
+            }
+        } else {
+            lines.append("- No blood tests logged.")
+        }
+        lines.append("")
+
+        lines.append("MUSCLE FRESHNESS")
+        if let freshness = model.muscleFreshness {
+            lines.append("- Overall freshness: \(freshness.overallFreshness)/100 (\(freshness.overallStatus.label))")
+            let tired = freshness.muscles.filter { $0.freshness < 80 }.sorted { $0.freshness < $1.freshness }
+            if tired.isEmpty {
+                lines.append("- All muscle groups fresh.")
+            } else {
+                let parts = tired.prefix(6).map { "\($0.group.label) \($0.freshness)%" }
+                lines.append("- Recovering/fatigued: \(parts.joined(separator: ", "))")
+            }
+            if !freshness.recentWorkouts.isEmpty {
+                let parts = freshness.recentWorkouts.prefix(5).map { workout -> String in
+                    "\(workout.name) (\(workout.groups.map(\.label).joined(separator: "/")))"
+                }
+                lines.append("- Recent workouts: \(parts.joined(separator: "; "))")
+            }
+        } else {
+            lines.append("- No muscle data.")
+        }
+        lines.append("")
+
         lines.append("DAILY CHECK-IN")
         let factors = journal.factors
         if factors.isEmpty {

@@ -111,6 +111,8 @@ final class AppModel {
     // Data & derived metrics
     let store: MetricsStore
     let journal: JournalStore
+    let bloodTests: BloodTestStore
+    let muscleFocus: MuscleFocusStore
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
@@ -121,6 +123,8 @@ final class AppModel {
     private(set) var healthspanIsWeeklySnapshot = false
     private(set) var journalEntries: [String: JournalEntry] = [:]
     private(set) var journalImpacts: [JournalMetricImpact] = []
+    private(set) var bloodSummary: BloodMarkerSummary?
+    private(set) var muscleFreshness: MuscleFreshnessResult?
 
     private let defaults = UserDefaults.standard
 
@@ -130,6 +134,8 @@ final class AppModel {
             .appendingPathComponent("Tone", isDirectory: true)
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
+        bloodTests = BloodTestStore(directory: directory)
+        muscleFocus = MuscleFocusStore(directory: directory)
 
         clientID = defaults.string(forKey: Keys.clientID) ?? ""
         onboarded = defaults.bool(forKey: Keys.onboarded)
@@ -155,6 +161,11 @@ final class AppModel {
         let startDay = DayKey.today()
         todayKey = startDay
         selectedDayKey = startDay
+
+        if demoMode && bloodTests.panels.isEmpty {
+            bloodTests.replaceAll(DemoData.generateBloodPanels())
+            bloodTests.save()
+        }
 
         recomputeAll()
         rescheduleRoutineNotifications()
@@ -184,6 +195,52 @@ final class AppModel {
     private(set) var hasData = false
 
     var availableKeys: [String] { store.sortedKeys }
+    var bloodPanels: [BloodTestPanel] { bloodTests.sortedPanels }
+
+    // MARK: - Blood tests
+
+    func saveBloodPanel(_ panel: BloodTestPanel) {
+        bloodTests.upsert(panel)
+        bloodTests.save()
+        recomputeBloodMarkers()
+    }
+
+    func deleteBloodPanel(id: String) {
+        bloodTests.delete(id: id)
+        bloodTests.save()
+        recomputeBloodMarkers()
+    }
+
+    private func recomputeBloodMarkers() {
+        bloodSummary = BloodMarkerEngine.summarize(panels: bloodTests.sortedPanels, sex: sex)
+    }
+
+    // MARK: - Muscle freshness
+
+    func setMuscleFocus(for workoutID: String, groups: Set<MuscleGroup>) {
+        muscleFocus.set(groups, for: workoutID)
+        muscleFocus.save()
+        refreshMuscleFreshness()
+    }
+
+    func clearMuscleFocus(for workoutID: String) {
+        muscleFocus.clear(for: workoutID)
+        muscleFocus.save()
+        refreshMuscleFreshness()
+    }
+
+    func refreshMuscleFreshness() {
+        guard !store.days.isEmpty else {
+            muscleFreshness = nil
+            return
+        }
+        muscleFreshness = MuscleFreshnessEngine.analyze(
+            days: store.days,
+            asOf: Date(),
+            overrides: muscleFocus.overrides,
+            config: strainConfig
+        )
+    }
 
     // MARK: - Access
 
@@ -379,6 +436,8 @@ final class AppModel {
         )
         recomputeJournalInsights()
         recomputeHealthspan()
+        recomputeBloodMarkers()
+        refreshMuscleFreshness()
 
         if store.days[selectedDayKey] == nil, selectedDayKey != todayKey, let last = store.sortedKeys.last {
             selectedDayKey = last
@@ -457,6 +516,10 @@ final class AppModel {
         store.save()
         journal.replaceAll(dataset.journal)
         journal.save()
+        bloodTests.replaceAll(DemoData.generateBloodPanels())
+        bloodTests.save()
+        muscleFocus.replaceAll([:])
+        muscleFocus.save()
         demoMode = true
         onboarded = true
         selectedDayKey = DayKey.today()
@@ -492,6 +555,8 @@ final class AppModel {
             if demoMode {
                 store.wipe()
                 journal.wipe()
+                bloodTests.wipe()
+                muscleFocus.wipe()
                 demoMode = false
             }
             onboarded = true
@@ -587,6 +652,8 @@ final class AppModel {
     func resetAll() {
         store.wipe()
         journal.wipe()
+        bloodTests.wipe()
+        muscleFocus.wipe()
         syncLog = []
         lastSyncAt = nil
         connectedAt = nil
@@ -704,6 +771,10 @@ final class AppModel {
             store.save()
             journal.replaceAll(dataset.journal)
             journal.save()
+            if bloodTests.panels.isEmpty {
+                bloodTests.replaceAll(DemoData.generateBloodPanels())
+                bloodTests.save()
+            }
             selectedDayKey = todayKey
             recomputeAll()
         }
