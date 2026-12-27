@@ -148,6 +148,11 @@ private enum GuideContent {
                     "Restless segments are shown as their own row but count toward awake time, not sleep time. Deep, REM and Light are the asleep stages; restorative sleep = Deep + REM. Needs detailed sleep stage spans from Google Health."
                 ),
                 GuideEntry(
+                    "Sleep Stress (0–100)",
+                    "What it’s saying: “How hard was my body working while I slept?” Tone compares 5-minute rolling sleep heart rate with your personal stage-adjusted sleep-HR baseline, then blends restlessness/awake time, SpO₂ dips and nightly HRV/RHR/respiration deviation. Missing signals are skipped and weights renormalize.",
+                    "Low (0–33, green) / Moderate (34–66, yellow) / High (67–100, red). Lower is better. The overnight chart shows the stress curve above a sleep-stage strip, with the peak moment and minutes spent in high stress. Calibrates after ~5 nights of overnight HR data; the 30-day baseline appears after 5 prior nights. A single high night can follow alcohol, a late meal, illness, heat or hard training. Custom estimate, not a clinical stress or sleep-apnea test."
+                ),
+                GuideEntry(
                     "Oxygen Dips / hr (events/hr)",
                     "What it’s saying: “How often did my oxygen level dip during sleep?” Tone counts clusters of overnight SpO₂ samples at least 3 percentage points below the night’s typical SpO₂ (90th percentile) during main sleep, then divides by hours of main sleep. This is a screening estimate modeled from wearable SpO₂ data — true hypopnea detection requires airflow and respiratory-effort sensors in a sleep study.",
                     "Below 5/hr: Low — within typical screening range.\n\n5–14.9/hr: Mild elevation — worth watching across nights.\n\n15–29.9/hr: Moderate elevation — consider discussing with a clinician if persistent.\n\n30+/hr: High elevation — seek clinical advice.\n\nThe card also shows disruption count, monitored sleep hours, lowest SpO₂ and the overnight SpO₂ trace with the dip threshold marked. Needs overnight SpO₂ samples (at least 20) from the main sleep window; this is not a diagnosis."

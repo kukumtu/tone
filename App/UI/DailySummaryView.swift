@@ -105,6 +105,16 @@ enum DailySummaryBuilder {
             }
             lines.append(soundLine)
         }
+        if let stress = model.sleepStress(for: dayKey) {
+            var stressLine = "- Sleep stress: \(stress.averageScore)/100 (\(stress.band.label)), peak \(stress.peakScore) at \(Fmt.clock(stress.peakTime)) (\(Theme.stageName(stress.peakStage))), high-stress time \(Int(stress.highMinutes.rounded())) min"
+            if let base = stress.baseline30 {
+                stressLine += ", 30-day avg \(Int(base.rounded()))"
+            }
+            if stress.isCalibrating {
+                stressLine += " [calibrating \(stress.calibrationNights)/5 HR nights]"
+            }
+            lines.append(stressLine)
+        }
         if let planner, let bedtime = planner.recommendedBedtimeMinutes {
             let wake = planner.effectiveWakeMinutes.map { Fmt.clockFromMinutes($0) } ?? "–"
             let wakeLabel = planner.usesCustomWakeTime ? "set wake" : "habitual wake"

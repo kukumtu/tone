@@ -24,6 +24,7 @@ struct SleepArchitectureView: View {
                     sleepPlannerCard()
                     sleepLatencyCard(a)
                     soundSleepCard(a)
+                    sleepStressCard(a)
                     regularityCard(a)
                     gapCard(a)
                     hypopneaCard(a)
@@ -393,6 +394,145 @@ struct SleepArchitectureView: View {
             emptyHint: "No Deep sleep stage recorded for this main sleep, so time to sound sleep is unavailable. Naps are excluded.",
             footnote: "Time from main-sleep onset to the first Deep stage. Tags compare with your 30-day average (Fast ≥5 min quicker, Late ≥10 min slower, Normal in between)."
         )
+    }
+
+    private func sleepStressCard(_ a: DayAnalysis) -> some View {
+        let result = model.sleepStress(for: key)
+        let color = Theme.sleepStressColor(result?.averageScore)
+        let title = Theme.sleepStressTitle(result?.averageScore)
+        let journalFactors = model.journalEntry(for: DayKey.addDays(key, -1)).factors
+        let factorLabels = JournalFactor.allCases.filter { journalFactors.contains($0) }.map(\.label).joined(separator: ", ")
+        return SectionCard(
+            "Sleep Stress",
+            subtitle: "Estimated physiological stress during main sleep from overnight heart rate, restlessness, oxygen dips and HRV/respiration deviation.",
+            accent: color
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let result {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: Double(result.averageScore) / 100, color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text("\(result.averageScore)")
+                                    .font(Theme.display(30, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("STRESS")
+                                    .font(Theme.label(7, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 104, height: 104)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Text(title)
+                                    .font(Theme.display(25, .heavy))
+                                    .foregroundStyle(Theme.textPrimary)
+                                if result.isCalibrating {
+                                    PillBadge(text: "Calibrating \(result.calibrationNights)/5", color: Theme.orange)
+                                }
+                            }
+                            Text("0 = calm, 100 = highly stressed. Lower is better.")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let baseline = result.baseline30 {
+                                let delta = Double(result.averageScore) - baseline
+                                Text(String(format: "30-day avg %.0f (%+.0f vs baseline)", baseline, delta))
+                                    .font(Theme.label(10, .bold))
+                                    .foregroundStyle(delta <= 0 ? Theme.green : (delta >= 8 ? Theme.red : Theme.yellow))
+                            } else {
+                                Text("Calibrating — 30-day baseline appears after 5 nights.")
+                                    .font(Theme.label(9, .semibold))
+                                    .foregroundStyle(Theme.yellow)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    HStack(spacing: 6) {
+                        StatTile(
+                            label: "Peak",
+                            value: "\(result.peakScore)",
+                            sub: "\(Fmt.clock(result.peakTime)) · \(Theme.stageName(result.peakStage))",
+                            color: Theme.sleepStressColor(result.peakScore)
+                        )
+                        StatTile(
+                            label: "High stress",
+                            value: "\(Int(result.highMinutes.rounded()))",
+                            sub: "min ≥ 67",
+                            color: result.highMinutes > 0.5 ? Theme.red : Theme.green
+                        )
+                        StatTile(
+                            label: "Baseline",
+                            value: "\(min(result.calibrationNights, 5))/5",
+                            sub: "HR nights",
+                            color: result.isCalibrating ? Theme.yellow : Theme.green
+                        )
+                    }
+
+                    if result.timeline.count >= 2 {
+                        Text("OVERNIGHT STRESS")
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.1)
+                            .foregroundStyle(Theme.textSecondary)
+                        SleepStressChartView(
+                            points: result.timeline,
+                            start: result.mainSleepStart,
+                            end: result.mainSleepEnd,
+                            height: 150
+                        )
+                    }
+
+                    ForEach(result.components) { component in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(component.label)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer(minLength: 4)
+                                Text(component.valueText)
+                                    .font(Theme.display(12, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Text("\(Int(component.load.rounded()))%")
+                                    .font(Theme.display(12, .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.loadColor(Int(component.load.rounded())))
+                                    .frame(width: 38, alignment: .trailing)
+                            }
+                            MiniProgressBar(value: component.load, color: Theme.loadColor(Int(component.load.rounded())), height: 7)
+                            Text(component.detail)
+                                .font(Theme.label(9, .semibold))
+                                .foregroundStyle(Theme.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    if !journalFactors.isEmpty {
+                        HStack(alignment: .top, spacing: 7) {
+                            Image(systemName: "note.text")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Theme.teal)
+                                .padding(.top, 1)
+                            Text("Yesterday’s check-in: \(factorLabels). Alcohol, late meals, stress, illness and hard training commonly raise overnight stress.")
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    Text("How it works: 5-minute rolling sleep HR compared with your personal stage-adjusted sleep-HR baseline, combined with awake/restless time, SpO₂ dips and nightly HRV/RHR/respiration deviation. Missing signals are skipped and weights renormalize. Custom estimate only — not a clinical stress or sleep-apnea test.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    EmptyDataHint(text: "Needs overnight heart-rate samples during main sleep (at least 10). Sync intraday heart rate for this day.")
+                }
+            }
+        }
     }
 
     private func regularityCard(_ a: DayAnalysis) -> some View {

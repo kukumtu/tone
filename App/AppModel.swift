@@ -158,6 +158,7 @@ final class AppModel {
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
     private(set) var analyses: [String: DayAnalysis] = [:]
+    private(set) var sleepStressResults: [String: SleepStressResult] = [:]
     private(set) var healthspanSnapshots: [String: HealthspanResult] = [:]
     private(set) var healthspanTrend: [HealthspanResult] = []
     private(set) var healthspanLatest: HealthspanResult?
@@ -273,6 +274,7 @@ final class AppModel {
     func analysis(for key: String) -> DayAnalysis? { analyses[key] }
     func sleep(for key: String) -> SleepAnalysis? { sleepAnalyses[key] }
     func strain(for key: String) -> StrainResult? { strainResults[key] }
+    func sleepStress(for key: String) -> SleepStressResult? { sleepStressResults[key] }
 
     var selectedAnalysis: DayAnalysis? { analyses[selectedDayKey] }
 
@@ -460,6 +462,7 @@ final class AppModel {
             strains: strains,
             maxHR: strainConfig.maxHR
         )
+        sleepStressResults = SleepStressEngine.analyze(days: store.days)
         recomputeJournalInsights()
         recomputeHealthspan()
         refreshMuscleFreshness()

@@ -717,3 +717,19 @@ Muscle freshness is an estimate from recent workouts (last 7 days), not a measur
 | **Per-muscle freshness** | 100 − accumulated decayed fatigue, clamped 0–100. Each muscle has a typical recovery window (24–72 h) used for exponential decay. | Fresh 80–100 (green) / Recovering 50–79 (yellow) / Fatigued below 50 (red). |
 | **Ready-in hours** | Hours until modeled freshness returns to 80. | Approximate — based on workout data and typical recovery windows, not EMG or lab markers. |
 | **Body map** | Front and back silhouettes colored by each muscle's freshness. | At-a-glance view of which areas are loaded and which are fresh. |
+
+---
+
+## 16. Sleep Stress screen
+
+Sleep Stress is an estimate of physiological stress during main sleep, not a clinical measurement.
+
+| Item | Meaning | Interpretation |
+|---|---|---|
+| **Average score (0–100)** | Weighted blend of sleep HR elevation (55%), restlessness/awake time (20%), SpO₂ dips (10%) and nightly autonomic load (15%); missing components are skipped and weights renormalized. | Low 0–33 (green) / Moderate 34–66 (yellow) / High 67–100 (red). Lower is better. |
+| **Sleep HR elevation** | 5-minute rolling sleep HR vs your personal stage-adjusted sleep-HR baseline (30-day prior nights; falls back to RHR + 4 bpm until calibrated). | Positive bpm means overnight HR ran above your normal. |
+| **Restlessness & awake time** | Awake + restless stage fraction from sleep stages, including rolling movement around each moment. | More awake/restless time raises the score. |
+| **Oxygen dips** | SpO₂ samples at least 3 percentage points below the night's typical (90th percentile) level; counted as clusters within 5 minutes. | More/lower dips raise the score. |
+| **Autonomic load** | Weighted z-score of HRV suppression (45%), RHR elevation (30%) and respiration elevation (25%) vs 30-day baseline. | Suppressed HRV / higher RHR or respiration raise the score. |
+| **Timeline & peak** | Line chart across main sleep with green/yellow/red bands, sleep-stage strip, peak marker and time/stage label. | Peak marks the most stressed moment; high-stress minutes sum time at ≥ 67. |
+| **Calibration** | Needs ≥ 10 overnight HR samples in main sleep; baseline label reaches 5/5 after 5 prior HR nights; 30-day average appears after 5 prior results. | Provisional until calibrated; alcohol, late meals, illness, heat and hard training commonly raise overnight stress. |

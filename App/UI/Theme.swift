@@ -153,6 +153,22 @@ enum Theme {
         }
     }
 
+    static func sleepStressColor(_ score: Int?) -> Color {
+        guard let score else { return textSecondary }
+        if score <= 33 { return green }
+        if score <= 66 { return yellow }
+        return red
+    }
+
+    static func sleepStressTitle(_ score: Int?) -> String {
+        guard let score else { return "No data" }
+        switch SleepStressBand.from(score: score) {
+        case .low: return "Low"
+        case .moderate: return "Moderate"
+        case .high: return "High"
+        }
+    }
+
     // MARK: - Muscle freshness
 
     static func muscleFreshnessColor(_ score: Int?) -> Color {
