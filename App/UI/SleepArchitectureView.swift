@@ -464,10 +464,12 @@ struct SleepArchitectureView: View {
                             color: result.highMinutes > 0.5 ? Theme.red : Theme.green
                         )
                         StatTile(
-                            label: "Baseline",
-                            value: "\(min(result.calibrationNights, 5))/5",
-                            sub: "HR nights",
-                            color: result.isCalibrating ? Theme.yellow : Theme.green
+                            label: "30-day avg",
+                            value: result.baseline30.map { "\(Int($0.rounded()))" } ?? "–",
+                            sub: result.baseline30 == nil
+                                ? "Calibrating \(min(result.calibrationNights, 5))/5"
+                                : "rolling stress",
+                            color: result.baseline30.map { Theme.sleepStressColor(Int($0.rounded())) } ?? Theme.textSecondary
                         )
                     }
 
