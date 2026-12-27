@@ -170,8 +170,12 @@ public struct MuscleFreshnessResult: Sendable {
         }
     }
 
+    /// Headline recovery status: limited by the least-recovered muscle group,
+    /// not by the average (a few fatigued muscles should not read as "ready").
     public var overallStatus: MuscleFreshnessStatus {
-        MuscleFreshnessStatus.from(freshness: overallFreshness)
+        if fatiguedCount > 0 { return .fatigued }
+        if recoveringCount > 0 { return .recovering }
+        return .fresh
     }
 }
 

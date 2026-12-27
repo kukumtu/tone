@@ -298,8 +298,8 @@ struct HomeView: View {
             NavigationLink { MuscleFreshnessView() } label: {
                 MetricTile(
                     title: "Muscle Freshness",
-                    value: model.muscleFreshness.map { "\($0.overallFreshness)" } ?? "–",
-                    unit: "/100",
+                    value: model.muscleFreshness.map { "\($0.freshCount)/\($0.muscles.count)" } ?? "–",
+                    unit: "fresh",
                     sub: muscleFreshnessSub,
                     color: muscleFreshnessTileColor,
                     icon: "dumbbell.fill"
@@ -324,12 +324,21 @@ struct HomeView: View {
     private var muscleFreshnessSub: String {
         guard let result = model.muscleFreshness else { return "No data" }
         if !result.hasWorkoutData { return "No recent workouts" }
-        return result.overallStatus.label
+        if result.fatiguedCount > 0 && result.recoveringCount > 0 {
+            return "\(result.fatiguedCount) fatigued · \(result.recoveringCount) recovering"
+        }
+        if result.fatiguedCount > 0 {
+            return result.fatiguedCount == 1 ? "1 fatigued" : "\(result.fatiguedCount) fatigued"
+        }
+        if result.recoveringCount > 0 {
+            return result.recoveringCount == 1 ? "1 recovering" : "\(result.recoveringCount) recovering"
+        }
+        return "All fresh"
     }
 
     private var muscleFreshnessTileColor: Color {
         guard let result = model.muscleFreshness else { return Theme.textSecondary }
-        return Theme.muscleFreshnessColor(result.overallFreshness)
+        return Theme.muscleFreshnessStatusColor(result.overallStatus)
     }
 
     private var bloodTileSub: String {

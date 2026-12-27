@@ -84,15 +84,23 @@ struct MuscleFreshnessView: View {
     // MARK: - Hero
 
     private func heroCard(_ result: MuscleFreshnessResult) -> some View {
-        let color = Theme.muscleFreshnessColor(result.overallFreshness)
+        let accent = Theme.muscleFreshnessStatusColor(result.overallStatus)
+        let avgColor = Theme.muscleFreshnessColor(result.overallFreshness)
         let title: String
+        let badge: String
         switch result.overallStatus {
-        case .fresh: title = "Muscles ready to train"
-        case .recovering: title = "Still recovering"
-        case .fatigued: title = "Give muscles more rest"
+        case .fresh:
+            title = result.hasWorkoutData ? "Muscles ready to train" : "All muscles fresh"
+            badge = "Fresh"
+        case .recovering:
+            title = "Still recovering"
+            badge = result.recoveringCount == 1 ? "1 recovering" : "\(result.recoveringCount) recovering"
+        case .fatigued:
+            title = "Some muscles need rest"
+            badge = result.fatiguedCount == 1 ? "1 fatigued" : "\(result.fatiguedCount) fatigued"
         }
 
-        return HeroCard(accent: color) {
+        return HeroCard(accent: accent) {
             VStack(spacing: 14) {
                 HStack {
                     Text("MUSCLE FRESHNESS")
@@ -100,17 +108,17 @@ struct MuscleFreshnessView: View {
                         .kerning(1.7)
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
-                    PillBadge(text: result.overallStatus.label, color: color)
+                    PillBadge(text: badge, color: accent)
                 }
 
                 HStack(spacing: 16) {
-                    RingGauge(progress: Double(result.overallFreshness) / 100, color: color, lineWidth: 11) {
+                    RingGauge(progress: Double(result.overallFreshness) / 100, color: avgColor, lineWidth: 11) {
                         VStack(spacing: -3) {
                             Text("\(result.overallFreshness)")
                                 .font(Theme.display(32, .black))
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.textPrimary)
-                            Text("OF 100")
+                            Text("AVG FRESH")
                                 .font(Theme.label(8, .heavy))
                                 .foregroundStyle(Theme.textSecondary)
                         }

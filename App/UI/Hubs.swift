@@ -30,7 +30,7 @@ struct InsightsHubView: View {
                                 color: Theme.green,
                                 title: "Muscle Freshness",
                                 subtitle: "Per-muscle recovery map from recent workouts with estimated time to full freshness.",
-                                value: model.muscleFreshness.map { "\($0.overallFreshness)%" } ?? "–"
+                                value: model.muscleFreshness.map { $0.fatiguedCount + $0.recoveringCount == 0 ? "All fresh" : "\($0.freshCount)/\($0.muscles.count) fresh" } ?? "–"
                             ) { MuscleFreshnessView() }
                             HubLink(
                                 icon: "hourglass",

@@ -184,6 +184,14 @@ enum Theme {
         return red
     }
 
+    static func muscleFreshnessStatusColor(_ status: MuscleFreshnessStatus) -> Color {
+        switch status {
+        case .fresh: return green
+        case .recovering: return yellow
+        case .fatigued: return red
+        }
+    }
+
     static func muscleFreshnessTitle(_ score: Int?) -> String {
         guard let score else { return "No data" }
         switch MuscleFreshnessStatus.from(freshness: score) {

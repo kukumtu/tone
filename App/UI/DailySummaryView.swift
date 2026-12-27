@@ -183,7 +183,7 @@ enum DailySummaryBuilder {
 
         lines.append("MUSCLE FRESHNESS")
         if let freshness = model.muscleFreshness {
-            lines.append("- Overall freshness: \(freshness.overallFreshness)/100 (\(freshness.overallStatus.label))")
+            lines.append("- Average freshness: \(freshness.overallFreshness)/100 · \(freshness.freshCount) fresh, \(freshness.recoveringCount) recovering, \(freshness.fatiguedCount) fatigued")
             let tired = freshness.muscles.filter { $0.freshness < 80 }.sorted { $0.freshness < $1.freshness }
             if tired.isEmpty {
                 lines.append("- All muscle groups fresh.")
