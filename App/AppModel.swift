@@ -274,20 +274,27 @@ final class AppModel {
     func coachFingerprint(for key: String) -> String {
         let a = analyses[key]
         let factors = journalEntry(for: key).factors.map(\.rawValue).sorted().joined(separator: ",")
-        let parts: [String] = [
-            "readiness=\(a?.readiness.map(String.init) ?? "–")",
-            "sleepPerf=\(a?.sleepPerformance.map { String(format: "%.1f", $0) } ?? "–")",
-            "strain=\(String(format: "%.2f", strainResults[key]?.strain ?? -1))",
-            "stress=\(a?.stressPrediction.map(String.init) ?? "–")",
-            "acwr=\(a?.acwr.map { String(format: "%.2f", $0) } ?? "–")",
-            "debt=\(a?.recoveryDebt.map(String.init) ?? "–")",
-            "regularity=\(a?.sleepRegularity.map { String(format: "%.1f", $0) } ?? "–")",
-            "sleepStress=\(sleepStressResults[key]?.averageScore.map(String.init) ?? "–")",
-            "fitnessAge=\(healthspanLatest?.healthspanAge.map { String(format: "%.2f", $0) } ?? "–")",
-            "muscle=\(muscleFreshness?.overallFreshness.map(String.init) ?? "–")",
-            "latency=\(a?.sleepLatencyMinutes.map { String(format: "%.1f", $0) } ?? "–")",
-            "sound=\(a?.soundSleepMinutes.map { String(format: "%.1f", $0) } ?? "–")",
-        ]
+        func doubleText(_ value: Double?, _ format: String) -> String {
+            guard let value else { return "–" }
+            return String(format: format, value)
+        }
+        func intText(_ value: Int?) -> String {
+            guard let value else { return "–" }
+            return String(value)
+        }
+        var parts: [String] = []
+        parts.append("readiness=" + intText(a?.readiness))
+        parts.append("sleepPerf=" + doubleText(a?.sleepPerformance, "%.1f"))
+        parts.append("strain=" + String(format: "%.2f", strainResults[key]?.strain ?? -1))
+        parts.append("stress=" + intText(a?.stressPrediction))
+        parts.append("acwr=" + doubleText(a?.acwr, "%.2f"))
+        parts.append("debt=" + intText(a?.recoveryDebt))
+        parts.append("regularity=" + doubleText(a?.sleepRegularity, "%.1f"))
+        parts.append("sleepStress=" + intText(sleepStressResults[key]?.averageScore))
+        parts.append("fitnessAge=" + doubleText(healthspanLatest?.healthspanAge, "%.2f"))
+        parts.append("muscle=" + intText(muscleFreshness?.overallFreshness))
+        parts.append("latency=" + doubleText(a?.sleepLatencyMinutes, "%.1f"))
+        parts.append("sound=" + doubleText(a?.soundSleepMinutes, "%.1f"))
         return parts.joined(separator: "|") + "|" + factors
     }
 
