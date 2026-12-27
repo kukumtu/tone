@@ -12,11 +12,13 @@ struct ToneEntry: TimelineEntry {
     let sleepPerformance: Double?
     let strain: Double?
     let strainTarget: Double?
+    let strainTargetLow: Double?
+    let strainTargetHigh: Double?
 }
 
 struct ToneProvider: TimelineProvider {
     func placeholder(in context: Context) -> ToneEntry {
-        ToneEntry(date: Date(), score: 74, zone: "green", confidence: "high", hrvNights: 18, sleepPerformance: 88, strain: 9.4, strainTarget: 14.8)
+        ToneEntry(date: Date(), score: 74, zone: "green", confidence: "high", hrvNights: 18, sleepPerformance: 88, strain: 9.4, strainTarget: 14.8, strainTargetLow: 12.8, strainTargetHigh: 16.8)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (ToneEntry) -> Void) {
@@ -38,7 +40,9 @@ struct ToneProvider: TimelineProvider {
             hrvNights: snapshot?.hrvNights ?? 0,
             sleepPerformance: snapshot?.sleepPerformance,
             strain: snapshot?.strain,
-            strainTarget: snapshot?.strainTarget
+            strainTarget: snapshot?.strainTarget,
+            strainTargetLow: snapshot?.strainTargetLow,
+            strainTargetHigh: snapshot?.strainTargetHigh
         )
     }
 }
@@ -60,6 +64,8 @@ private struct WidgetRing: View {
     var value: Double?
     var color: Color
     var lineWidth: CGFloat
+    var rangeStart: Double? = nil
+    var rangeEnd: Double? = nil
     var tickProgress: Double? = nil
 
     var body: some View {
@@ -69,6 +75,15 @@ private struct WidgetRing: View {
                 .trim(from: 0, to: CGFloat(min(max(value ?? 0, 0.01), 1)))
                 .stroke(color.opacity(value == nil ? 0.25 : 1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+            if let rangeStart, let rangeEnd, rangeEnd > rangeStart {
+                Circle()
+                    .trim(
+                        from: CGFloat(min(max(rangeStart, 0), 1)),
+                        to: CGFloat(min(max(rangeEnd, 0), 1))
+                    )
+                    .stroke(Color(red: 0.56, green: 0.62, blue: 0.72).opacity(0.85), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                    .rotationEffect(.degrees(-90))
+            }
             if let tickProgress {
                 Canvas { context, size in
                     let side = min(size.width, size.height)
@@ -100,12 +115,21 @@ private struct WidgetMetricRing: View {
     var lineWidth: CGFloat
     var valueSize: CGFloat
     var labelSize: CGFloat
+    var rangeStart: Double? = nil
+    var rangeEnd: Double? = nil
     var tickProgress: Double? = nil
 
     var body: some View {
         VStack(spacing: ringSize >= 70 ? 7 : 4) {
             ZStack {
-                WidgetRing(value: progress, color: color, lineWidth: lineWidth, tickProgress: tickProgress)
+                WidgetRing(
+                    value: progress,
+                    color: color,
+                    lineWidth: lineWidth,
+                    rangeStart: rangeStart,
+                    rangeEnd: rangeEnd,
+                    tickProgress: tickProgress
+                )
                 Text(valueText)
                     .font(.system(size: valueSize, weight: .black).monospacedDigit())
                     .foregroundStyle(.white)
@@ -144,6 +168,14 @@ private struct ToneRingsContent: View {
         entry.strainTarget.map { min(max($0 / 21, 0), 1) }
     }
 
+    private var strainTargetLowProgress: Double? {
+        entry.strainTargetLow.map { min(max($0 / 21, 0), 1) }
+    }
+
+    private var strainTargetHighProgress: Double? {
+        entry.strainTargetHigh.map { min(max($0 / 21, 0), 1) }
+    }
+
     var body: some View {
         HStack(spacing: compact ? 3 : 16) {
             WidgetMetricRing(
@@ -155,6 +187,8 @@ private struct ToneRingsContent: View {
                 lineWidth: compact ? 5 : 9,
                 valueSize: compact ? 11.5 : 22,
                 labelSize: compact ? 6.5 : 8.5,
+                rangeStart: strainTargetLowProgress,
+                rangeEnd: strainTargetHighProgress,
                 tickProgress: strainTargetProgress
             )
             WidgetMetricRing(

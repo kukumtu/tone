@@ -12,7 +12,9 @@ enum WidgetBridge {
         hrvNights: Int,
         sleepPerformance: Double?,
         strain: Double?,
-        strainTarget: Double?
+        strainTarget: Double?,
+        strainTargetLow: Double?,
+        strainTargetHigh: Double?
     ) {
         let snapshot = WidgetSnapshot(
             readiness: readiness,
@@ -22,6 +24,8 @@ enum WidgetBridge {
             sleepPerformance: sleepPerformance,
             strain: strain,
             strainTarget: strainTarget,
+            strainTargetLow: strainTargetLow,
+            strainTargetHigh: strainTargetHigh,
             updatedAt: Date().timeIntervalSince1970
         )
         WidgetSharedStore.save(snapshot)

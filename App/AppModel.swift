@@ -469,6 +469,8 @@ final class AppModel {
         }
 
         let todayAnalysis = analyses[todayKey]
+        let strainTarget = todayAnalysis?.readiness.map { StrainEngine.targetStrain(forRecovery: $0) }
+        let strainTargetRange = todayAnalysis?.readiness.map { StrainEngine.targetStrainRange(forRecovery: $0) }
         WidgetBridge.publish(
             readiness: todayAnalysis?.readiness,
             zone: todayAnalysis?.readinessZone ?? .yellow,
@@ -476,7 +478,9 @@ final class AppModel {
             hrvNights: todayAnalysis?.hrvNightsAvailable ?? 0,
             sleepPerformance: sleepAnalyses[todayKey]?.hasData == true ? sleepAnalyses[todayKey]?.performance : nil,
             strain: strainResults[todayKey]?.strain,
-            strainTarget: todayAnalysis?.readiness.map { StrainEngine.targetStrain(forRecovery: $0) }
+            strainTarget: strainTarget,
+            strainTargetLow: strainTargetRange?.lowerBound,
+            strainTargetHigh: strainTargetRange?.upperBound
         )
     }
 

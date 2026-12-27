@@ -10,6 +10,8 @@ public struct WidgetSnapshot: Codable, Sendable {
     public var sleepPerformance: Double?
     public var strain: Double?
     public var strainTarget: Double?
+    public var strainTargetLow: Double?
+    public var strainTargetHigh: Double?
     public var updatedAt: Double
 
     public init(
@@ -20,6 +22,8 @@ public struct WidgetSnapshot: Codable, Sendable {
         sleepPerformance: Double?,
         strain: Double?,
         strainTarget: Double? = nil,
+        strainTargetLow: Double? = nil,
+        strainTargetHigh: Double? = nil,
         updatedAt: Double
     ) {
         self.readiness = readiness
@@ -29,6 +33,8 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.sleepPerformance = sleepPerformance
         self.strain = strain
         self.strainTarget = strainTarget
+        self.strainTargetLow = strainTargetLow
+        self.strainTargetHigh = strainTargetHigh
         self.updatedAt = updatedAt
     }
 }
@@ -51,6 +57,8 @@ public enum WidgetSharedStore {
         static let sleepPerformance = "sleep.performance"
         static let strain = "strain.value"
         static let strainTarget = "strain.target"
+        static let strainTargetLow = "strain.targetLow"
+        static let strainTargetHigh = "strain.targetHigh"
         static let updatedAt = "readiness.updatedAt"
     }
 
@@ -132,6 +140,8 @@ public enum WidgetSharedStore {
                 setOrRemove(defaults, snapshot.sleepPerformance, Key.sleepPerformance)
                 setOrRemove(defaults, snapshot.strain, Key.strain)
                 setOrRemove(defaults, snapshot.strainTarget, Key.strainTarget)
+                setOrRemove(defaults, snapshot.strainTargetLow, Key.strainTargetLow)
+                setOrRemove(defaults, snapshot.strainTargetHigh, Key.strainTargetHigh)
                 defaults.set(snapshot.updatedAt, forKey: Key.updatedAt)
                 defaults.synchronize()
             }
@@ -279,6 +289,8 @@ public enum WidgetSharedStore {
             sleepPerformance: doubleValue(Key.sleepPerformance),
             strain: doubleValue(Key.strain),
             strainTarget: doubleValue(Key.strainTarget),
+            strainTargetLow: doubleValue(Key.strainTargetLow),
+            strainTargetHigh: doubleValue(Key.strainTargetHigh),
             updatedAt: updated
         )
     }
