@@ -210,7 +210,7 @@ struct SleepArchitectureView: View {
     }
 
     private func wakeTimeSelector(_ planner: BedtimeRecommendation?) -> some View {
-        let isCustom = model.wakeTimeOverrideMinutes != nil
+        let isCustom = model.activeWakeTimeOverrideMinutes != nil
         let habitual = planner?.habitualWakeMinutes
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
@@ -244,7 +244,7 @@ struct SleepArchitectureView: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
-                Text("Bedtime uses this wake time with your projected sleep need (sleep debt, today's strain and base goal).")
+                Text("Applies to this next wake-up only — it automatically reverts to Habitual the next day. Bedtime still combines this wake time with your projected sleep need.")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -267,10 +267,10 @@ struct SleepArchitectureView: View {
 
     private var wakeModeBinding: Binding<Bool> {
         Binding(
-            get: { model.wakeTimeOverrideMinutes != nil },
+            get: { model.activeWakeTimeOverrideMinutes != nil },
             set: { custom in
                 if custom {
-                    if model.wakeTimeOverrideMinutes == nil {
+                    if model.activeWakeTimeOverrideMinutes == nil {
                         let fallback = Int((model.bedtimePlanner?.habitualWakeMinutes ?? 7 * 60).rounded())
                         model.wakeTimeOverrideMinutes = min(max(fallback, 0), 1439)
                     }
@@ -284,7 +284,7 @@ struct SleepArchitectureView: View {
     private var wakeTimeBinding: Binding<Date> {
         Binding(
             get: {
-                let minutes = model.wakeTimeOverrideMinutes ?? Int((model.bedtimePlanner?.habitualWakeMinutes ?? 7 * 60).rounded())
+                let minutes = model.activeWakeTimeOverrideMinutes ?? Int((model.bedtimePlanner?.habitualWakeMinutes ?? 7 * 60).rounded())
                 return dateFromWakeMinutes(minutes)
             },
             set: { newDate in

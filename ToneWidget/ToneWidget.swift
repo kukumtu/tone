@@ -11,11 +11,12 @@ struct ToneEntry: TimelineEntry {
     let hrvNights: Int
     let sleepPerformance: Double?
     let strain: Double?
+    let strainTarget: Double?
 }
 
 struct ToneProvider: TimelineProvider {
     func placeholder(in context: Context) -> ToneEntry {
-        ToneEntry(date: Date(), score: 74, zone: "green", confidence: "high", hrvNights: 18, sleepPerformance: 88, strain: 9.4)
+        ToneEntry(date: Date(), score: 74, zone: "green", confidence: "high", hrvNights: 18, sleepPerformance: 88, strain: 9.4, strainTarget: 14.8)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (ToneEntry) -> Void) {
@@ -36,7 +37,8 @@ struct ToneProvider: TimelineProvider {
             confidence: snapshot?.confidence ?? "low",
             hrvNights: snapshot?.hrvNights ?? 0,
             sleepPerformance: snapshot?.sleepPerformance,
-            strain: snapshot?.strain
+            strain: snapshot?.strain,
+            strainTarget: snapshot?.strainTarget
         )
     }
 }
@@ -58,6 +60,7 @@ private struct WidgetRing: View {
     var value: Double?
     var color: Color
     var lineWidth: CGFloat
+    var tickProgress: Double? = nil
 
     var body: some View {
         ZStack {
@@ -66,6 +69,24 @@ private struct WidgetRing: View {
                 .trim(from: 0, to: CGFloat(min(max(value ?? 0, 0.01), 1)))
                 .stroke(color.opacity(value == nil ? 0.25 : 1), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+            if let tickProgress {
+                Canvas { context, size in
+                    let side = min(size.width, size.height)
+                    let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                    let radius = max(0, (side - lineWidth) / 2)
+                    let angle = -Double.pi / 2 + Double.pi * 2 * min(max(tickProgress, 0), 1)
+                    let inner = max(0, radius - lineWidth / 2 - 1.5)
+                    let outer = max(inner, radius + lineWidth / 2 - 0.5)
+                    var path = Path()
+                    path.move(to: CGPoint(x: center.x + CGFloat(cos(angle)) * inner, y: center.y + CGFloat(sin(angle)) * inner))
+                    path.addLine(to: CGPoint(x: center.x + CGFloat(cos(angle)) * outer, y: center.y + CGFloat(sin(angle)) * outer))
+                    context.stroke(
+                        path,
+                        with: .color(Color.white.opacity(0.95)),
+                        style: StrokeStyle(lineWidth: max(1.5, lineWidth * 0.22), lineCap: .round)
+                    )
+                }
+            }
         }
     }
 }
@@ -79,11 +100,12 @@ private struct WidgetMetricRing: View {
     var lineWidth: CGFloat
     var valueSize: CGFloat
     var labelSize: CGFloat
+    var tickProgress: Double? = nil
 
     var body: some View {
         VStack(spacing: ringSize >= 70 ? 7 : 4) {
             ZStack {
-                WidgetRing(value: progress, color: color, lineWidth: lineWidth)
+                WidgetRing(value: progress, color: color, lineWidth: lineWidth, tickProgress: tickProgress)
                 Text(valueText)
                     .font(.system(size: valueSize, weight: .black).monospacedDigit())
                     .foregroundStyle(.white)
@@ -118,6 +140,10 @@ private struct ToneRingsContent: View {
         entry.sleepPerformance.map { min(max($0 / 100, 0), 1) }
     }
 
+    private var strainTargetProgress: Double? {
+        entry.strainTarget.map { min(max($0 / 21, 0), 1) }
+    }
+
     var body: some View {
         HStack(spacing: compact ? 3 : 16) {
             WidgetMetricRing(
@@ -128,7 +154,8 @@ private struct ToneRingsContent: View {
                 ringSize: compact ? 40 : 82,
                 lineWidth: compact ? 5 : 9,
                 valueSize: compact ? 11.5 : 22,
-                labelSize: compact ? 6.5 : 8.5
+                labelSize: compact ? 6.5 : 8.5,
+                tickProgress: strainTargetProgress
             )
             WidgetMetricRing(
                 label: compact ? "READY" : "READINESS",

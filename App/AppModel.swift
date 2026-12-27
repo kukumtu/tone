@@ -27,6 +27,7 @@ final class AppModel {
         static let sex = "tone.calc.sex"
         static let maxHR = "tone.calc.maxHROverride"
         static let wakeOverride = "tone.sleep.wakeOverrideMinutes"
+        static let wakeOverrideExpiry = "tone.sleep.wakeOverrideExpiry"
         static let lastSync = "tone.sync.lastSyncAt"
         static let notifications = "tone.notify.enabled"
         static let connectedAt = "tone.auth.connectedAt"
@@ -76,17 +77,45 @@ final class AppModel {
             recomputeAll()
         }
     }
-    /// Optional wake-up time for tomorrow as minutes since midnight.
-    /// nil means use the recent habitual wake time.
+    /// Optional one-night wake-up time as minutes since midnight.
+    /// nil (or an expired override) means use the recent habitual wake time.
     var wakeTimeOverrideMinutes: Int? {
         didSet {
-            if let wakeTimeOverrideMinutes {
-                defaults.set(wakeTimeOverrideMinutes, forKey: Keys.wakeOverride)
+            if let minutes = wakeTimeOverrideMinutes {
+                defaults.set(minutes, forKey: Keys.wakeOverride)
+                let expiry = Self.nextWakeDate(minutes: minutes, after: Date())
+                wakeTimeOverrideExpiresAt = expiry
+                defaults.set(expiry.timeIntervalSince1970, forKey: Keys.wakeOverrideExpiry)
             } else {
                 defaults.removeObject(forKey: Keys.wakeOverride)
+                defaults.removeObject(forKey: Keys.wakeOverrideExpiry)
+                wakeTimeOverrideExpiresAt = nil
             }
             rescheduleRoutineNotifications()
         }
+    }
+    private var wakeTimeOverrideExpiresAt: Date?
+
+    /// The custom wake time only when it is still before the chosen wake-up.
+    var activeWakeTimeOverrideMinutes: Int? {
+        guard let minutes = wakeTimeOverrideMinutes,
+              let expiry = wakeTimeOverrideExpiresAt,
+              expiry > Date() else { return nil }
+        return minutes
+    }
+
+    private static func nextWakeDate(minutes: Int, after now: Date) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: now)
+        let candidate = start.addingTimeInterval(Double(min(max(minutes, 0), 1439)) * 60)
+        if candidate > now { return candidate }
+        return calendar.date(byAdding: .day, value: 1, to: candidate) ?? candidate.addingTimeInterval(86400)
+    }
+
+    private func clearExpiredWakeOverride() {
+        guard wakeTimeOverrideMinutes != nil else { return }
+        if let expiry = wakeTimeOverrideExpiresAt, expiry > Date() { return }
+        wakeTimeOverrideMinutes = nil
     }
     var lastSyncAt: Date? {
         didSet {
@@ -156,7 +185,17 @@ final class AppModel {
         age = (defaults.object(forKey: Keys.age) as? Int) ?? 30
         sex = (defaults.string(forKey: Keys.sex)).flatMap(BiologicalSex.init(rawValue:)) ?? .unspecified
         maxHROverride = (defaults.object(forKey: Keys.maxHR) as? Double) ?? 0
-        wakeTimeOverrideMinutes = defaults.object(forKey: Keys.wakeOverride) as? Int
+        let storedWake = defaults.object(forKey: Keys.wakeOverride) as? Int
+        let storedWakeExpiry = (defaults.object(forKey: Keys.wakeOverrideExpiry) as? Double).map(Date.init(timeIntervalSince1970:))
+        if let storedWake, let storedWakeExpiry, storedWakeExpiry > Date() {
+            wakeTimeOverrideMinutes = storedWake
+            wakeTimeOverrideExpiresAt = storedWakeExpiry
+        } else {
+            wakeTimeOverrideMinutes = nil
+            wakeTimeOverrideExpiresAt = nil
+            defaults.removeObject(forKey: Keys.wakeOverride)
+            defaults.removeObject(forKey: Keys.wakeOverrideExpiry)
+        }
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
@@ -325,7 +364,7 @@ final class AppModel {
             currentDebtMinutes: debt,
             strainToday: strainToday,
             recentWakeTimes: recentWakes,
-            wakeTimeOverrideMinutes: wakeTimeOverrideMinutes.map(Double.init),
+            wakeTimeOverrideMinutes: activeWakeTimeOverrideMinutes.map(Double.init),
             config: sleepConfig
         )
     }
@@ -395,6 +434,7 @@ final class AppModel {
     }
 
     func recomputeAll() {
+        clearExpiredWakeOverride()
         dedupeStoredWorkouts()
         hasData = !store.days.isEmpty
         let currentToday = DayKey.today()
@@ -435,7 +475,8 @@ final class AppModel {
             confidence: todayAnalysis?.confidence ?? .low,
             hrvNights: todayAnalysis?.hrvNightsAvailable ?? 0,
             sleepPerformance: sleepAnalyses[todayKey]?.hasData == true ? sleepAnalyses[todayKey]?.performance : nil,
-            strain: strainResults[todayKey]?.strain
+            strain: strainResults[todayKey]?.strain,
+            strainTarget: todayAnalysis?.readiness.map { StrainEngine.targetStrain(forRecovery: $0) }
         )
     }
 
@@ -743,6 +784,7 @@ final class AppModel {
     }
 
     func handleForeground() async {
+        clearExpiredWakeOverride()
         let currentToday = DayKey.today()
         let dayChanged = currentToday != todayKey
         if dayChanged { recomputeAll() }
@@ -770,6 +812,7 @@ final class AppModel {
     }
 
     func foregroundHourlyRefresh() async {
+        clearExpiredWakeOverride()
         guard UIApplication.shared.applicationState == .active, isConnected, !syncing else { return }
         await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
     }

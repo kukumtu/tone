@@ -9,6 +9,7 @@ public struct WidgetSnapshot: Codable, Sendable {
     public var hrvNights: Int
     public var sleepPerformance: Double?
     public var strain: Double?
+    public var strainTarget: Double?
     public var updatedAt: Double
 
     public init(
@@ -18,6 +19,7 @@ public struct WidgetSnapshot: Codable, Sendable {
         hrvNights: Int,
         sleepPerformance: Double?,
         strain: Double?,
+        strainTarget: Double? = nil,
         updatedAt: Double
     ) {
         self.readiness = readiness
@@ -26,6 +28,7 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.hrvNights = hrvNights
         self.sleepPerformance = sleepPerformance
         self.strain = strain
+        self.strainTarget = strainTarget
         self.updatedAt = updatedAt
     }
 }
@@ -47,6 +50,7 @@ public enum WidgetSharedStore {
         static let hrvNights = "readiness.hrvNights"
         static let sleepPerformance = "sleep.performance"
         static let strain = "strain.value"
+        static let strainTarget = "strain.target"
         static let updatedAt = "readiness.updatedAt"
     }
 
@@ -127,6 +131,7 @@ public enum WidgetSharedStore {
                 defaults.set(snapshot.hrvNights, forKey: Key.hrvNights)
                 setOrRemove(defaults, snapshot.sleepPerformance, Key.sleepPerformance)
                 setOrRemove(defaults, snapshot.strain, Key.strain)
+                setOrRemove(defaults, snapshot.strainTarget, Key.strainTarget)
                 defaults.set(snapshot.updatedAt, forKey: Key.updatedAt)
                 defaults.synchronize()
             }
@@ -273,6 +278,7 @@ public enum WidgetSharedStore {
             hrvNights: defaults.integer(forKey: Key.hrvNights),
             sleepPerformance: doubleValue(Key.sleepPerformance),
             strain: doubleValue(Key.strain),
+            strainTarget: doubleValue(Key.strainTarget),
             updatedAt: updated
         )
     }
