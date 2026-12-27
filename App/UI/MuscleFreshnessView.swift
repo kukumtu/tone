@@ -160,7 +160,7 @@ struct MuscleFreshnessView: View {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(spacing: 6) {
                         MuscleBodySilhouette(side: .front, freshness: values)
-                            .aspectRatio(0.72, contentMode: .fit)
+                            .aspectRatio(0.66, contentMode: .fit)
                         Text("FRONT")
                             .font(Theme.label(9, .heavy))
                             .kerning(1.4)
@@ -170,7 +170,7 @@ struct MuscleFreshnessView: View {
 
                     VStack(spacing: 6) {
                         MuscleBodySilhouette(side: .back, freshness: values)
-                            .aspectRatio(0.72, contentMode: .fit)
+                            .aspectRatio(0.66, contentMode: .fit)
                         Text("BACK")
                             .font(Theme.label(9, .heavy))
                             .kerning(1.4)
@@ -361,6 +361,14 @@ struct MuscleFreshnessView: View {
 
 // MARK: - Body silhouette
 
+private enum BodyCommand {
+    case move(x: Double, y: Double)
+    case line(x: Double, y: Double)
+    case quad(toX: Double, toY: Double, cX: Double, cY: Double)
+    case curve(toX: Double, toY: Double, c1X: Double, c1Y: Double, c2X: Double, c2Y: Double)
+    case close
+}
+
 private struct MuscleBodySilhouette: View {
     enum Side { case front, back }
 
@@ -371,29 +379,43 @@ private struct MuscleBodySilhouette: View {
         Canvas { context, size in
             let w = size.width
             let h = size.height
-            let base = Theme.stroke.opacity(0.55)
-            let gap = Theme.bg.opacity(0.55)
+            let baseColor = Theme.stroke.opacity(0.62)
+            let contour = Theme.bg.opacity(0.75)
 
-            func rect(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double) -> CGRect {
+            func pt(_ x: Double, _ y: Double) -> CGPoint {
+                CGPoint(x: CGFloat(x) * w, y: CGFloat(y) * h)
+            }
+
+            func box(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double) -> CGRect {
                 CGRect(x: CGFloat(x) * w, y: CGFloat(y) * h, width: CGFloat(rw) * w, height: CGFloat(rh) * h)
             }
 
-            func rr(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double, radius: Double) -> Path {
-                let r = rect(x, y, rw, rh)
-                let cr = min(CGFloat(radius) * min(r.width, r.height), min(r.width, r.height) / 2)
+            func makePath(_ commands: [BodyCommand]) -> Path {
+                var path = Path()
+                for command in commands {
+                    switch command {
+                    case let .move(x, y):
+                        path.move(to: pt(x, y))
+                    case let .line(x, y):
+                        path.addLine(to: pt(x, y))
+                    case let .quad(toX, toY, cX, cY):
+                        path.addQuadCurve(to: pt(toX, toY), control: pt(cX, cY))
+                    case let .curve(toX, toY, c1X, c1Y, c2X, c2Y):
+                        path.addCurve(to: pt(toX, toY), control1: pt(c1X, c1Y), control2: pt(c2X, c2Y))
+                    case .close:
+                        path.closeSubpath()
+                    }
+                }
+                return path
+            }
+
+            func roundedRect(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double, radius: Double = 0.45) -> Path {
+                let r = box(x, y, rw, rh)
+                let cr = min(r.width, r.height) * CGFloat(radius)
                 return Path(roundedRect: r, cornerRadius: cr)
             }
 
-            func oval(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double) -> Path {
-                Path(ellipseIn: rect(x, y, rw, rh))
-            }
-
-            func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) -> Path {
-                var path = Path()
-                path.move(to: CGPoint(x: CGFloat(x1) * w, y: CGFloat(y1) * h))
-                path.addLine(to: CGPoint(x: CGFloat(x2) * w, y: CGFloat(y2) * h))
-                return path
-            }
+            let mirror = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
 
             func muscleColor(_ group: MuscleGroup) -> Color {
                 let value = freshness[group] ?? 100
@@ -402,65 +424,344 @@ private struct MuscleBodySilhouette: View {
                 return Theme.red
             }
 
-            // Neutral base silhouette: head, neck, torso, hands and feet.
-            context.fill(oval(0.40, 0.012, 0.20, 0.112), with: .color(base))
-            context.fill(rr(0.455, 0.112, 0.09, 0.05, radius: 0.5), with: .color(base))
-            context.fill(rr(0.355, 0.15, 0.29, 0.34, radius: 0.25), with: .color(base))
-            context.fill(oval(0.26, 0.492, 0.062, 0.048), with: .color(base))
-            context.fill(oval(0.678, 0.492, 0.062, 0.048), with: .color(base))
-            context.fill(rr(0.375, 0.875, 0.105, 0.04, radius: 0.5), with: .color(base))
-            context.fill(rr(0.52, 0.875, 0.105, 0.04, radius: 0.5), with: .color(base))
+            func fillBase(_ path: Path, mirrored: Bool = false) {
+                context.fill(path, with: .color(baseColor))
+                if mirrored {
+                    context.fill(path.applying(mirror), with: .color(baseColor))
+                }
+            }
+
+            func fillMuscle(_ path: Path, _ group: MuscleGroup, mirrored: Bool = true, outline: CGFloat = 0.85) {
+                let color = muscleColor(group)
+                let shapes = mirrored ? [path, path.applying(mirror)] : [path]
+                for shape in shapes {
+                    let bounds = shape.boundingRect
+                    context.fill(
+                        shape,
+                        with: .linearGradient(
+                            Gradient(colors: [color, color.opacity(0.72)]),
+                            startPoint: CGPoint(x: bounds.midX, y: bounds.minY),
+                            endPoint: CGPoint(x: bounds.midX, y: bounds.maxY)
+                        )
+                    )
+                    context.stroke(shape, with: .color(contour), lineWidth: outline)
+                }
+            }
+
+            func detailLine(_ path: Path, mirrored: Bool = true, opacity: Double = 0.55, width: CGFloat = 0.8) {
+                let shapes = mirrored ? [path, path.applying(mirror)] : [path]
+                for shape in shapes {
+                    context.stroke(shape, with: .color(Theme.bg.opacity(opacity)), lineWidth: width)
+                }
+            }
+
+            // MARK: Base silhouette
+
+            let head = makePath([
+                .move(x: 0.5, y: 0.018),
+                .curve(toX: 0.565, toY: 0.062, c1X: 0.538, c1Y: 0.018, c2X: 0.565, c2Y: 0.038),
+                .curve(toX: 0.548, toY: 0.108, c1X: 0.565, c1Y: 0.086, c2X: 0.558, c2Y: 0.098),
+                .quad(toX: 0.5, toY: 0.126, cX: 0.53, cY: 0.122),
+                .quad(toX: 0.452, toY: 0.108, cX: 0.47, cY: 0.122),
+                .curve(toX: 0.435, toY: 0.062, c1X: 0.442, c1Y: 0.098, c2X: 0.435, c2Y: 0.086),
+                .curve(toX: 0.5, toY: 0.018, c1X: 0.435, c1Y: 0.038, c2X: 0.462, c2Y: 0.018),
+                .close
+            ])
+
+            let neck = makePath([
+                .move(x: 0.452, y: 0.100),
+                .line(x: 0.548, y: 0.100),
+                .quad(toX: 0.588, toY: 0.166, cX: 0.56, cY: 0.146),
+                .line(x: 0.412, y: 0.166),
+                .quad(toX: 0.452, toY: 0.100, cX: 0.44, cY: 0.146),
+                .close
+            ])
+
+            let torso = makePath([
+                .move(x: 0.405, y: 0.155),
+                .quad(toX: 0.335, toY: 0.205, cX: 0.36, cY: 0.16),
+                .curve(toX: 0.342, toY: 0.31, c1X: 0.318, c1Y: 0.245, c2X: 0.332, c2Y: 0.28),
+                .curve(toX: 0.378, toY: 0.415, c1X: 0.35, c1Y: 0.345, c2X: 0.368, c2Y: 0.385),
+                .curve(toX: 0.372, toY: 0.47, c1X: 0.384, c1Y: 0.44, c2X: 0.372, c2Y: 0.455),
+                .quad(toX: 0.425, toY: 0.50, cX: 0.385, cY: 0.49),
+                .line(x: 0.575, y: 0.50),
+                .quad(toX: 0.628, toY: 0.47, cX: 0.615, cY: 0.49),
+                .curve(toX: 0.622, toY: 0.415, c1X: 0.628, c1Y: 0.455, c2X: 0.616, c2Y: 0.44),
+                .curve(toX: 0.658, toY: 0.31, c1X: 0.632, c1Y: 0.385, c2X: 0.65, c2Y: 0.345),
+                .curve(toX: 0.665, toY: 0.205, c1X: 0.668, c1Y: 0.28, c2X: 0.682, c2Y: 0.245),
+                .quad(toX: 0.595, toY: 0.155, cX: 0.64, cY: 0.16),
+                .close
+            ])
+
+            let armBase = makePath([
+                .move(x: 0.665, y: 0.175),
+                .quad(toX: 0.748, toY: 0.23, cX: 0.72, cY: 0.185),
+                .curve(toX: 0.757, toY: 0.36, c1X: 0.76, c1Y: 0.275, c2X: 0.76, c2Y: 0.32),
+                .curve(toX: 0.746, toY: 0.49, c1X: 0.754, c1Y: 0.415, c2X: 0.752, c2Y: 0.455),
+                .quad(toX: 0.724, toY: 0.54, cX: 0.746, cY: 0.525),
+                .quad(toX: 0.698, toY: 0.49, cX: 0.704, cY: 0.532),
+                .curve(toX: 0.688, toY: 0.36, c1X: 0.696, c1Y: 0.45, c2X: 0.69, c2Y: 0.41),
+                .curve(toX: 0.658, toY: 0.235, c1X: 0.686, c1Y: 0.31, c2X: 0.672, c2Y: 0.27),
+                .close
+            ])
+
+            let legBase = makePath([
+                .move(x: 0.515, y: 0.485),
+                .quad(toX: 0.632, toY: 0.497, cX: 0.58, cY: 0.476),
+                .curve(toX: 0.635, toY: 0.60, c1X: 0.646, c1Y: 0.535, c2X: 0.642, c2Y: 0.572),
+                .curve(toX: 0.603, toY: 0.685, c1X: 0.63, c1Y: 0.64, c2X: 0.61, c2Y: 0.665),
+                .curve(toX: 0.617, toY: 0.775, c1X: 0.601, c1Y: 0.72, c2X: 0.62, c2Y: 0.74),
+                .curve(toX: 0.588, toY: 0.885, c1X: 0.615, c1Y: 0.82, c2X: 0.59, c2Y: 0.85),
+                .line(x: 0.588, y: 0.905),
+                .quad(toX: 0.632, toY: 0.925, cX: 0.62, cY: 0.905),
+                .quad(toX: 0.625, toY: 0.94, cX: 0.64, cY: 0.935),
+                .line(x: 0.552, y: 0.94),
+                .quad(toX: 0.552, toY: 0.905, cX: 0.54, cY: 0.922),
+                .line(x: 0.552, y: 0.885),
+                .curve(toX: 0.532, toY: 0.775, c1X: 0.55, c1Y: 0.85, c2X: 0.528, c2Y: 0.82),
+                .curve(toX: 0.538, toY: 0.685, c1X: 0.528, c1Y: 0.74, c2X: 0.535, c2Y: 0.71),
+                .curve(toX: 0.512, toY: 0.59, c1X: 0.532, c1Y: 0.66, c2X: 0.52, c2Y: 0.62),
+                .curve(toX: 0.515, toY: 0.485, c1X: 0.505, c1Y: 0.55, c2X: 0.51, c2Y: 0.51),
+                .close
+            ])
+
+            fillBase(head)
+            fillBase(neck)
+            fillBase(torso)
+            fillBase(armBase, mirrored: true)
+            fillBase(legBase, mirrored: true)
+
+            // MARK: Shared muscle paths
+
+            let deltoid = makePath([
+                .move(x: 0.622, y: 0.170),
+                .quad(toX: 0.742, toY: 0.222, cX: 0.692, cY: 0.162),
+                .quad(toX: 0.752, toY: 0.285, cX: 0.764, cY: 0.252),
+                .quad(toX: 0.682, toY: 0.302, cX: 0.72, cY: 0.31),
+                .quad(toX: 0.626, toY: 0.238, cX: 0.64, cY: 0.275),
+                .quad(toX: 0.622, toY: 0.170, cX: 0.612, cY: 0.20),
+                .close
+            ])
+
+            let forearm = makePath([
+                .move(x: 0.697, y: 0.382),
+                .quad(toX: 0.746, toY: 0.390, cX: 0.722, cY: 0.378),
+                .quad(toX: 0.741, toY: 0.472, cX: 0.752, cY: 0.43),
+                .quad(toX: 0.712, toY: 0.512, cX: 0.735, cY: 0.502),
+                .quad(toX: 0.694, toY: 0.475, cX: 0.692, cY: 0.50),
+                .quad(toX: 0.697, toY: 0.382, cX: 0.68, cY: 0.43),
+                .close
+            ])
 
             switch side {
             case .front:
-                // Shoulders
-                context.fill(oval(0.238, 0.155, 0.10, 0.085), with: .color(muscleColor(.shoulders)))
-                context.fill(oval(0.662, 0.155, 0.10, 0.085), with: .color(muscleColor(.shoulders)))
-                // Chest
-                context.fill(rr(0.36, 0.17, 0.13, 0.095, radius: 0.5), with: .color(muscleColor(.chest)))
-                context.fill(rr(0.51, 0.17, 0.13, 0.095, radius: 0.5), with: .color(muscleColor(.chest)))
-                // Core
-                context.fill(rr(0.415, 0.285, 0.17, 0.135, radius: 0.22), with: .color(muscleColor(.core)))
-                context.stroke(line(0.5, 0.295, 0.5, 0.412), with: .color(gap), lineWidth: 1.2)
-                context.stroke(line(0.425, 0.335, 0.575, 0.335), with: .color(gap), lineWidth: 1.0)
-                context.stroke(line(0.425, 0.375, 0.575, 0.375), with: .color(gap), lineWidth: 1.0)
+                // Deltoids
+                fillMuscle(deltoid, .shoulders)
+
+                // Pectoralis major
+                let pec = makePath([
+                    .move(x: 0.514, y: 0.188),
+                    .quad(toX: 0.610, toY: 0.178, cX: 0.56, cY: 0.172),
+                    .quad(toX: 0.660, toY: 0.225, cX: 0.652, cY: 0.188),
+                    .quad(toX: 0.655, toY: 0.283, cX: 0.676, cY: 0.258),
+                    .curve(toX: 0.575, toY: 0.304, c1X: 0.63, c1Y: 0.302, c2X: 0.602, c2Y: 0.308),
+                    .quad(toX: 0.518, toY: 0.285, cX: 0.538, cY: 0.298),
+                    .quad(toX: 0.514, toY: 0.188, cX: 0.510, cY: 0.238),
+                    .close
+                ])
+                fillMuscle(pec, .chest)
+
+                // Rectus abdominis and obliques
+                var absPath = Path()
+                absPath.addPath(roundedRect(0.514, 0.312, 0.073, 0.038, radius: 0.45))
+                absPath.addPath(roundedRect(0.514, 0.353, 0.073, 0.038, radius: 0.45))
+                absPath.addPath(roundedRect(0.513, 0.394, 0.072, 0.047, radius: 0.4))
+                fillMuscle(absPath, .core)
+
+                let oblique = makePath([
+                    .move(x: 0.590, y: 0.315),
+                    .quad(toX: 0.624, toY: 0.352, cX: 0.612, cY: 0.325),
+                    .quad(toX: 0.614, toY: 0.422, cX: 0.632, cY: 0.39),
+                    .quad(toX: 0.585, toY: 0.444, cX: 0.602, cY: 0.44),
+                    .quad(toX: 0.590, toY: 0.315, cX: 0.578, cY: 0.38),
+                    .close
+                ])
+                fillMuscle(oblique, .core)
+
                 // Biceps
-                context.fill(rr(0.253, 0.245, 0.07, 0.125, radius: 0.5), with: .color(muscleColor(.biceps)))
-                context.fill(rr(0.677, 0.245, 0.07, 0.125, radius: 0.5), with: .color(muscleColor(.biceps)))
+                let biceps = makePath([
+                    .move(x: 0.696, y: 0.272),
+                    .quad(toX: 0.746, toY: 0.292, cX: 0.728, cY: 0.270),
+                    .quad(toX: 0.740, toY: 0.345, cX: 0.757, cY: 0.318),
+                    .quad(toX: 0.702, toY: 0.370, cX: 0.726, cY: 0.362),
+                    .quad(toX: 0.680, toY: 0.326, cX: 0.682, cY: 0.352),
+                    .quad(toX: 0.696, toY: 0.272, cX: 0.676, cY: 0.298),
+                    .close
+                ])
+                fillMuscle(biceps, .biceps)
+
                 // Forearms
-                context.fill(rr(0.26, 0.38, 0.06, 0.11, radius: 0.5), with: .color(muscleColor(.forearms)))
-                context.fill(rr(0.68, 0.38, 0.06, 0.11, radius: 0.5), with: .color(muscleColor(.forearms)))
-                // Quads
-                context.fill(rr(0.383, 0.455, 0.103, 0.22, radius: 0.45), with: .color(muscleColor(.quads)))
-                context.fill(rr(0.514, 0.455, 0.103, 0.22, radius: 0.45), with: .color(muscleColor(.quads)))
-                // Calves
-                context.fill(rr(0.395, 0.69, 0.082, 0.185, radius: 0.5), with: .color(muscleColor(.calves)))
-                context.fill(rr(0.523, 0.69, 0.082, 0.185, radius: 0.5), with: .color(muscleColor(.calves)))
+                fillMuscle(forearm, .forearms)
+
+                // Quadriceps
+                let quad = makePath([
+                    .move(x: 0.570, y: 0.500),
+                    .quad(toX: 0.632, toY: 0.515, cX: 0.606, cY: 0.498),
+                    .quad(toX: 0.636, toY: 0.585, cX: 0.644, cY: 0.548),
+                    .quad(toX: 0.612, toY: 0.660, cX: 0.638, cY: 0.63),
+                    .quad(toX: 0.598, toY: 0.677, cX: 0.607, cY: 0.673),
+                    .quad(toX: 0.552, toY: 0.675, cX: 0.574, cY: 0.685),
+                    .quad(toX: 0.536, toY: 0.640, cX: 0.530, cY: 0.664),
+                    .quad(toX: 0.522, toY: 0.575, cX: 0.518, cY: 0.61),
+                    .quad(toX: 0.570, toY: 0.500, cX: 0.53, cY: 0.525),
+                    .close
+                ])
+                fillMuscle(quad, .quads)
+
+                let lateralQuadDetail = makePath([
+                    .move(x: 0.596, y: 0.512),
+                    .quad(toX: 0.588, toY: 0.662, cX: 0.614, cY: 0.585),
+                ])
+                let medialQuadDetail = makePath([
+                    .move(x: 0.548, y: 0.528),
+                    .quad(toX: 0.566, toY: 0.65, cX: 0.54, cY: 0.585),
+                ])
+                detailLine(lateralQuadDetail, opacity: 0.5, width: 0.9)
+                detailLine(medialQuadDetail, opacity: 0.5, width: 0.9)
+
+                // Front lower leg (tibialis)
+                let shin = makePath([
+                    .move(x: 0.572, y: 0.690),
+                    .quad(toX: 0.608, toY: 0.708, cX: 0.60, cY: 0.690),
+                    .quad(toX: 0.615, toY: 0.790, cX: 0.624, cY: 0.745),
+                    .quad(toX: 0.588, toY: 0.877, cX: 0.602, cY: 0.835),
+                    .quad(toX: 0.570, toY: 0.880, cX: 0.578, cY: 0.884),
+                    .quad(toX: 0.546, toY: 0.800, cX: 0.55, cY: 0.85),
+                    .quad(toX: 0.554, toY: 0.705, cX: 0.538, cY: 0.745),
+                    .quad(toX: 0.572, toY: 0.690, cX: 0.560, cY: 0.688),
+                    .close
+                ])
+                fillMuscle(shin, .calves)
 
             case .back:
-                // Shoulders
-                context.fill(oval(0.238, 0.155, 0.10, 0.085), with: .color(muscleColor(.shoulders)))
-                context.fill(oval(0.662, 0.155, 0.10, 0.085), with: .color(muscleColor(.shoulders)))
-                // Back (lats + lower back)
-                context.fill(rr(0.368, 0.175, 0.122, 0.205, radius: 0.4), with: .color(muscleColor(.back)))
-                context.fill(rr(0.51, 0.175, 0.122, 0.205, radius: 0.4), with: .color(muscleColor(.back)))
-                context.fill(rr(0.415, 0.345, 0.17, 0.095, radius: 0.35), with: .color(muscleColor(.back)))
-                context.stroke(line(0.5, 0.185, 0.5, 0.425), with: .color(gap), lineWidth: 1.2)
+                // Rear deltoids
+                fillMuscle(deltoid, .shoulders)
+
+                // Trapezius
+                let trap = makePath([
+                    .move(x: 0.507, y: 0.143),
+                    .quad(toX: 0.615, toY: 0.170, cX: 0.56, cY: 0.148),
+                    .quad(toX: 0.638, toY: 0.212, cX: 0.634, cY: 0.182),
+                    .quad(toX: 0.585, toY: 0.278, cX: 0.616, cY: 0.24),
+                    .quad(toX: 0.512, toY: 0.322, cX: 0.548, cY: 0.305),
+                    .quad(toX: 0.507, toY: 0.143, cX: 0.503, cY: 0.235),
+                    .close
+                ])
+                fillMuscle(trap, .back)
+
+                // Lats
+                let lat = makePath([
+                    .move(x: 0.612, y: 0.240),
+                    .quad(toX: 0.648, toY: 0.312, cX: 0.648, cY: 0.268),
+                    .quad(toX: 0.618, toY: 0.404, cX: 0.648, cY: 0.36),
+                    .quad(toX: 0.566, toY: 0.438, cX: 0.596, cY: 0.432),
+                    .quad(toX: 0.552, toY: 0.372, cX: 0.556, cY: 0.41),
+                    .quad(toX: 0.612, toY: 0.240, cX: 0.558, cY: 0.30),
+                    .close
+                ])
+                fillMuscle(lat, .back)
+
+                // Erector spinae (lower back)
+                let erector = makePath([
+                    .move(x: 0.512, y: 0.332),
+                    .quad(toX: 0.554, toY: 0.356, cX: 0.538, cY: 0.338),
+                    .quad(toX: 0.55, toY: 0.443, cX: 0.56, cY: 0.40),
+                    .quad(toX: 0.512, toY: 0.462, cX: 0.535, cY: 0.454),
+                    .quad(toX: 0.512, toY: 0.332, cX: 0.502, cY: 0.398),
+                    .close
+                ])
+                fillMuscle(erector, .back)
+
+                let trapDetail = makePath([
+                    .move(x: 0.548, y: 0.168),
+                    .quad(toX: 0.583, toY: 0.258, cX: 0.596, cY: 0.205),
+                ])
+                detailLine(trapDetail, opacity: 0.48, width: 0.85)
+
                 // Triceps
-                context.fill(rr(0.253, 0.245, 0.07, 0.125, radius: 0.5), with: .color(muscleColor(.triceps)))
-                context.fill(rr(0.677, 0.245, 0.07, 0.125, radius: 0.5), with: .color(muscleColor(.triceps)))
+                let triceps = makePath([
+                    .move(x: 0.682, y: 0.272),
+                    .quad(toX: 0.738, toY: 0.282, cX: 0.714, cY: 0.268),
+                    .quad(toX: 0.754, toY: 0.326, cX: 0.758, cY: 0.30),
+                    .quad(toX: 0.738, toY: 0.376, cX: 0.752, cY: 0.36),
+                    .quad(toX: 0.704, toY: 0.368, cX: 0.72, cY: 0.376),
+                    .quad(toX: 0.686, toY: 0.328, cX: 0.684, cY: 0.352),
+                    .quad(toX: 0.682, toY: 0.272, cX: 0.674, cY: 0.298),
+                    .close
+                ])
+                fillMuscle(triceps, .triceps)
+
+                let tricepsDetail = makePath([
+                    .move(x: 0.712, y: 0.292),
+                    .quad(toX: 0.716, toY: 0.362, cX: 0.735, cY: 0.328),
+                ])
+                detailLine(tricepsDetail, opacity: 0.48, width: 0.85)
+
                 // Forearms
-                context.fill(rr(0.26, 0.38, 0.06, 0.11, radius: 0.5), with: .color(muscleColor(.forearms)))
-                context.fill(rr(0.68, 0.38, 0.06, 0.11, radius: 0.5), with: .color(muscleColor(.forearms)))
+                fillMuscle(forearm, .forearms)
+
                 // Glutes
-                context.fill(rr(0.385, 0.435, 0.108, 0.095, radius: 0.5), with: .color(muscleColor(.glutes)))
-                context.fill(rr(0.507, 0.435, 0.108, 0.095, radius: 0.5), with: .color(muscleColor(.glutes)))
+                let glute = makePath([
+                    .move(x: 0.512, y: 0.452),
+                    .quad(toX: 0.626, toY: 0.478, cX: 0.57, cY: 0.452),
+                    .quad(toX: 0.632, toY: 0.532, cX: 0.641, cY: 0.50),
+                    .quad(toX: 0.575, toY: 0.576, cX: 0.626, cY: 0.566),
+                    .quad(toX: 0.514, toY: 0.558, cX: 0.54, cY: 0.578),
+                    .quad(toX: 0.512, toY: 0.452, cX: 0.5, cY: 0.505),
+                    .close
+                ])
+                fillMuscle(glute, .glutes)
+
                 // Hamstrings
-                context.fill(rr(0.385, 0.54, 0.103, 0.145, radius: 0.45), with: .color(muscleColor(.hamstrings)))
-                context.fill(rr(0.512, 0.54, 0.103, 0.145, radius: 0.45), with: .color(muscleColor(.hamstrings)))
-                // Calves
-                context.fill(rr(0.395, 0.69, 0.082, 0.185, radius: 0.5), with: .color(muscleColor(.calves)))
-                context.fill(rr(0.523, 0.69, 0.082, 0.185, radius: 0.5), with: .color(muscleColor(.calves)))
+                let hamstring = makePath([
+                    .move(x: 0.576, y: 0.575),
+                    .quad(toX: 0.628, toY: 0.588, cX: 0.61, cY: 0.572),
+                    .quad(toX: 0.618, toY: 0.656, cX: 0.634, cY: 0.625),
+                    .quad(toX: 0.598, toY: 0.678, cX: 0.612, cY: 0.676),
+                    .quad(toX: 0.55, toY: 0.674, cX: 0.57, cY: 0.684),
+                    .quad(toX: 0.536, toY: 0.62, cX: 0.532, cY: 0.655),
+                    .quad(toX: 0.576, toY: 0.575, cX: 0.54, cY: 0.592),
+                    .close
+                ])
+                fillMuscle(hamstring, .hamstrings)
+
+                let hamstringDetail = makePath([
+                    .move(x: 0.586, y: 0.59),
+                    .quad(toX: 0.577, toY: 0.668, cX: 0.598, cY: 0.63),
+                ])
+                detailLine(hamstringDetail, opacity: 0.5, width: 0.85)
+
+                // Calves (gastrocnemius)
+                let calf = makePath([
+                    .move(x: 0.575, y: 0.688),
+                    .quad(toX: 0.604, toY: 0.703, cX: 0.598, cY: 0.684),
+                    .quad(toX: 0.619, toY: 0.762, cX: 0.623, cY: 0.722),
+                    .quad(toX: 0.598, toY: 0.828, cX: 0.616, cY: 0.803),
+                    .quad(toX: 0.584, toY: 0.875, cX: 0.592, cY: 0.852),
+                    .quad(toX: 0.57, toY: 0.878, cX: 0.577, cY: 0.881),
+                    .quad(toX: 0.556, toY: 0.828, cX: 0.56, cY: 0.852),
+                    .quad(toX: 0.535, toY: 0.766, cX: 0.537, cY: 0.803),
+                    .quad(toX: 0.551, toY: 0.70, cX: 0.526, cY: 0.725),
+                    .quad(toX: 0.575, toY: 0.688, cX: 0.562, cY: 0.684),
+                    .close
+                ])
+                fillMuscle(calf, .calves)
+
+                let calfDetail = makePath([
+                    .move(x: 0.581, y: 0.702),
+                    .quad(toX: 0.573, toY: 0.845, cX: 0.592, cY: 0.775),
+                ])
+                detailLine(calfDetail, opacity: 0.5, width: 0.85)
             }
         }
     }
