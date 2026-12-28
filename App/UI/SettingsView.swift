@@ -201,11 +201,14 @@ struct SettingsView: View {
         }
     }
 
+    private var birthDateRange: ClosedRange<Date> {
+        Date(timeIntervalSince1970: -2208988800)...Date()
+    }
+
     private func profileSection(model: Bindable<AppModel>) -> some View {
         Section {
-            Stepper(value: model.age, in: 14...90) {
-                LabeledContent("Age", value: "\(self.model.age)")
-            }
+            DatePicker("Date of birth", selection: model.birthDate, in: birthDateRange, displayedComponents: .date)
+            LabeledContent("Age", value: "\(self.model.age)")
             Picker("Sex", selection: model.sex) {
                 ForEach(BiologicalSex.allCases, id: \.self) { value in
                     Text(value.label).tag(value)
@@ -214,7 +217,7 @@ struct SettingsView: View {
         } header: {
             sectionTitle("Profile")
         } footer: {
-            Text("Age is used for automatic max heart rate (Tanaka formula) and heart-rate-reserve zones.")
+            Text("Age is calculated automatically from your date of birth and used for the Tanaka max-heart-rate estimate and heart-rate-reserve zones.")
         }
     }
 
@@ -231,7 +234,8 @@ struct SettingsView: View {
                     model.wrappedValue.maxHROverride = 0
                 }
             } else {
-                LabeledContent("Max heart rate", value: "\(Int(self.model.strainConfig.maxHR)) (automatic)")
+                LabeledContent("Max heart rate", value: "\(Int(self.model.strainConfig.maxHR.rounded())) bpm")
+                LabeledContent("Source", value: self.model.usesObservedMaxHR ? "Observed from data" : "Age estimate")
                 Button("Set max HR manually") {
                     model.wrappedValue.maxHROverride = self.model.strainConfig.maxHR.rounded()
                 }
@@ -239,7 +243,7 @@ struct SettingsView: View {
         } header: {
             sectionTitle("Calculation")
         } footer: {
-            Text("Readiness, ANS, training, sleep and cardio metrics recalculate immediately when these settings change.")
+            Text("Automatic max HR uses the highest heart-rate sample in your synced data and only increases when a higher peak is recorded (120–230 bpm accepted); until then Tone uses the Tanaka estimate from your date of birth. Readiness, ANS, training, sleep and cardio metrics recalculate immediately when these settings change.")
         }
     }
 

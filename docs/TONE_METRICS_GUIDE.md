@@ -408,7 +408,7 @@ Rows for Deep, REM, Light, Awake with duration (`h:mm`) and percent of asleep ti
 
 | Displayed item | Meaning |
 |---|---|
-| **Max HR** | Manual override from Settings, otherwise Tanaka formula `208 − 0.7 × age`. |
+| **Max HR** | Manual override from Settings; otherwise the highest heart-rate sample ever recorded in synced data (monotonic, 120–230 bpm accepted); otherwise Tanaka formula `208 − 0.7 × age`, with age derived automatically from date of birth. |
 | **Resting HR** | Selected-day resting HR (defaults to 60 in this card if unavailable). |
 | **HR reserve** | `Max HR − Resting HR`, in bpm. |
 | **HRR usage vs recovery capacity** | Intensity-weighted HR-zone points used today versus a readiness-derived capacity. |
@@ -652,10 +652,10 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 | **Intraday heart rate** | Days of 1-minute HR history pulled: 14/28/42; default 28. | Needed for overnight HR recovery, stage HR, HR reserve usage, elevated-HR minutes and HR-zone active minutes. |
 | **Sync log** | Per-metric log lines: success summaries and error details. | Check here for missing/unsupported data types (e.g. HRV raw points readable, HTTP 403 scope, 429 rate limit). |
 | **Morning readiness summary** | Opt-in local notification after background sync, plus fallback 7:30 reminder and token-expiry warning. | Local only; nothing sent to a server. |
-| **Age** | 14–90 years. | Used for automatic max HR (Tanaka: `208 − 0.7 × age`) and HR-reserve zones. |
+| **Date of birth** | Used to calculate age automatically. | Age updates each birthday and feeds the Tanaka max-HR fallback and HR-reserve zones. |
 | **Sex** | Male / Female / Not specified. | Stored profile value. |
 | **Base sleep need** | 360–600 min, default 7:36 (456 min). | Used in SleepEngine need/debt/performance calculations. |
-| **Max heart rate** | Automatic (Tanaka) or manual override 130–220 bpm. | Used for HR-reserve zones and strain. |
+| **Max heart rate** | Automatic: highest observed synced HR sample (monotonic, 120–230 bpm accepted), then Tanaka from DOB; manual override 130–220 bpm available. | Used for HR-reserve zones and strain. |
 | **Demo mode** | Loads 120 days of generated data with correlated journal tags. | For exploring all screens without a Google connection. |
 
 ---

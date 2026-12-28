@@ -23,9 +23,11 @@ final class AppModel {
         static let daysBack = "tone.sync.daysBack"
         static let hrDaysBack = "tone.sync.hrDaysBack"
         static let sleepNeed = "tone.calc.sleepNeedMinutes"
-        static let age = "tone.calc.age"
+        static let birthDate = "tone.calc.birthDate"
+        static let legacyAge = "tone.calc.age"
         static let sex = "tone.calc.sex"
         static let maxHR = "tone.calc.maxHROverride"
+        static let observedMaxHR = "tone.calc.observedMaxHR"
         static let wakeOverride = "tone.sleep.wakeOverrideMinutes"
         static let wakeOverrideExpiry = "tone.sleep.wakeOverrideExpiry"
         static let lastSync = "tone.sync.lastSyncAt"
@@ -59,11 +61,16 @@ final class AppModel {
             rescheduleRoutineNotifications()
         }
     }
-    var age: Int {
+    var birthDate: Date {
         didSet {
-            defaults.set(age, forKey: Keys.age)
+            defaults.set(birthDate.timeIntervalSince1970, forKey: Keys.birthDate)
             recomputeAll()
         }
+    }
+    /// Age is always derived from date of birth so it updates automatically.
+    var age: Int {
+        let years = Calendar.current.dateComponents([.year], from: birthDate, to: Date()).year ?? 30
+        return max(1, min(120, years))
     }
     var sex: BiologicalSex {
         didSet {
@@ -75,6 +82,13 @@ final class AppModel {
         didSet {
             defaults.set(maxHROverride, forKey: Keys.maxHR)
             recomputeAll()
+        }
+    }
+    /// Highest heart rate ever seen in synced HR samples. Monotonic: only
+    /// increases when a higher peak is recorded.
+    private(set) var observedMaxHR: Double {
+        didSet {
+            defaults.set(observedMaxHR, forKey: Keys.observedMaxHR)
         }
     }
     /// Optional one-night wake-up time as minutes since midnight.
@@ -183,9 +197,18 @@ final class AppModel {
         daysBack = (defaults.object(forKey: Keys.daysBack) as? Int) ?? 90
         hrDaysBack = (defaults.object(forKey: Keys.hrDaysBack) as? Int) ?? 28
         baseSleepNeedMinutes = (defaults.object(forKey: Keys.sleepNeed) as? Double) ?? 456
-        age = (defaults.object(forKey: Keys.age) as? Int) ?? 30
+        let storedBirth = (defaults.object(forKey: Keys.birthDate) as? Double).map(Date.init(timeIntervalSince1970:))
+        let legacyAge = (defaults.object(forKey: Keys.legacyAge) as? Int) ?? 30
+        let currentYear = Calendar.current.component(.year, from: Date())
+        let derivedBirth = Calendar.current.date(from: DateComponents(year: currentYear - legacyAge, month: 1, day: 1)) ?? Date()
+        let initialBirth = storedBirth ?? derivedBirth
+        birthDate = initialBirth
+        if storedBirth == nil {
+            defaults.set(initialBirth.timeIntervalSince1970, forKey: Keys.birthDate)
+        }
         sex = (defaults.string(forKey: Keys.sex)).flatMap(BiologicalSex.init(rawValue:)) ?? .unspecified
         maxHROverride = (defaults.object(forKey: Keys.maxHR) as? Double) ?? 0
+        observedMaxHR = (defaults.object(forKey: Keys.observedMaxHR) as? Double) ?? 0
         let storedWake = defaults.object(forKey: Keys.wakeOverride) as? Int
         let storedWakeExpiry = (defaults.object(forKey: Keys.wakeOverrideExpiry) as? Double).map(Date.init(timeIntervalSince1970:))
         if let storedWake, let storedWakeExpiry, storedWakeExpiry > Date() {
@@ -232,7 +255,25 @@ final class AppModel {
     var isConnected: Bool { auth.isConnected }
 
     var strainConfig: StrainConfig {
-        StrainConfig(age: age, maxHROverride: maxHROverride > 0 ? maxHROverride : nil)
+        let autoHR: Double? = observedMaxHR > 0 ? observedMaxHR : nil
+        return StrainConfig(age: age, maxHROverride: maxHROverride > 0 ? maxHROverride : autoHR)
+    }
+
+    var usesObservedMaxHR: Bool {
+        maxHROverride <= 0 && observedMaxHR > 0
+    }
+
+    private func updateObservedMaxHR() {
+        var peak = 0.0
+        for record in store.days.values {
+            for sample in record.hrSamples where sample.bpm.isFinite {
+                if sample.bpm > peak { peak = sample.bpm }
+            }
+        }
+        guard peak >= 120, peak <= 230 else { return }
+        if peak > observedMaxHR {
+            observedMaxHR = peak
+        }
     }
 
     var sleepConfig: SleepEngineConfig {
@@ -441,6 +482,7 @@ final class AppModel {
 
     func recomputeAll() {
         clearExpiredWakeOverride()
+        updateObservedMaxHR()
         dedupeStoredWorkouts()
         hasData = !store.days.isEmpty
         let currentToday = DayKey.today()
@@ -555,6 +597,7 @@ final class AppModel {
         journal.save()
         muscleFocus.replaceAll([:])
         muscleFocus.save()
+        observedMaxHR = 0
         demoMode = true
         onboarded = true
         selectedDayKey = DayKey.today()
@@ -591,6 +634,7 @@ final class AppModel {
                 store.wipe()
                 journal.wipe()
                 muscleFocus.wipe()
+                observedMaxHR = 0
                 demoMode = false
             }
             onboarded = true
@@ -687,6 +731,7 @@ final class AppModel {
         store.wipe()
         journal.wipe()
         muscleFocus.wipe()
+        observedMaxHR = 0
         wakeTimeOverrideMinutes = nil
         syncLog = []
         lastSyncAt = nil
