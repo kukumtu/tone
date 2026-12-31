@@ -321,6 +321,35 @@ final class AppModel {
     func strain(for key: String) -> StrainResult? { strainResults[key] }
     func sleepStress(for key: String) -> SleepStressResult? { sleepStressResults[key] }
 
+    func capacity(for key: String) -> CapacityResult {
+        CapacityEngine.compute(
+            dateKey: key,
+            days: store.days,
+            analyses: analyses,
+            chronoAge: age,
+            sex: sex
+        )
+    }
+
+    func metabolicMomentum(for key: String) -> MetabolicMomentumResult {
+        MetabolicMomentumEngine.compute(dateKey: key, days: store.days, analyses: analyses)
+    }
+
+    func metabolicMomentumTrend(for key: String, daysBack: Int = 60) -> [(key: String, value: Double)] {
+        MetabolicMomentumEngine.trend(endingAt: key, days: store.days, analyses: analyses, daysBack: daysBack)
+    }
+
+    func longevityIndex(for key: String) -> LongevityIndexResult {
+        let healthspan = healthspanSnapshots[key] ?? healthspanLatest
+        return LongevityIndexEngine.compute(
+            dateKey: key,
+            healthspan: healthspan,
+            capacity: capacity(for: key),
+            momentum: metabolicMomentum(for: key),
+            analyses: analyses
+        )
+    }
+
     var selectedAnalysis: DayAnalysis? { analyses[selectedDayKey] }
 
     func shiftDay(_ delta: Int) {

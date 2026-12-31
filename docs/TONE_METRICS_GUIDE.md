@@ -525,59 +525,7 @@ Labels: **Low sympathetic load** (< 34), **Elevated** (34–66), **High** (≥ 6
 
 ---
 
-## 9. Key Visualizations screen
-
-### 9.1 Radar chart
-
-Five axes, each showing that contributor's **health score 0–100** (higher = healthier):
-
-- **Resting HR** – RHR health score
-- **Respiration** – respiration health score
-- **Sleep** – sleep performance %
-- **HRV** – HRV health score
-- **Activity** – steps health score
-
-Legend below lists raw value and score 0–100 per axis, coloured by zone. A missing signal draws at 0 and shows “No data”.
-
-**Interpretation:** the larger and more balanced the polygon, the more contributors are in a healthy range vs your baseline. A collapsed axis highlights the weakest area to investigate.
-
-### 9.2 Contributor sparklines
-
-Rows for **HRV, Resting HR, Respiration, Sleep performance, Activity (steps)** over the last 30 days:
-
-- Sparkline of raw values.
-- **7d average** = mean of values within the last 7 calendar days ending on the selected day.
-- **30d average** = mean of available values in the 30-day window.
-
-**Interpretation:** compare the right end of the sparkline and the 7d average against the 30d average to see momentum vs baseline. Fewer than 2 points shows “Not enough history”.
-
-### 9.3 Deviation bars vs personal baseline
-
-For each metric with a reliable baseline: **HRV, Resting HR, Respiration, Skin temp, Sleep performance, Steps**.
-
-| Displayed item | Meaning |
-|---|---|
-| **Value** | Selected-day raw value. |
-| **±σ** | Signed z-score (positive = above baseline, negative = below baseline). |
-| **Bar** | Extends right for positive z, left for negative z. Length scales with |z| (3σ fills half the track). Colour = zone colour of its health score. |
-| **Baseline text** | 30-day average for that metric. Format: `avg …`. |
-| **Right-hand note** | Combines direction and whether higher is better, e.g. “above baseline · watch” for RHR vs “above baseline · favourable” for HRV. |
-
-**Interpretation:** bars beyond ±1–2σ are meaningful deviations; direction alone isn't good or bad — the note tells you whether the direction is favourable for that metric. HRV deviation is in log space.
-
-### 9.4 Multi-day comparison
-
-Rows for **Readiness, HRV, Resting HR, Respiration, Sleep performance, Steps**:
-
-- **7d** = average over values in last 7 calendar days ending selected day.
-- **30d** = average over available values in last 30 calendar days.
-- Dual bars are scaled to the larger of the two averages.
-
-**Interpretation:** if the 7d value is materially above or below the 30d average, that is a short-term shift. Combine with deviation bars and flags before acting.
-
----
-
-## 10. Recovery Analytics screen
+## 9. Recovery Analytics screen
 
 ### 10.1 Abnormal-day heatmap
 
@@ -627,7 +575,7 @@ List of days in the last 30 days with at least one flag, newest first (up to 8).
 
 ---
 
-## 11. Widget
+## 10. Widget
 
 | Displayed item | Meaning |
 |---|---|
@@ -640,7 +588,7 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 
 ---
 
-## 12. Settings & sync values
+## 11. Settings & sync values
 
 | Item | Meaning | Interpretation |
 |---|---|---|
@@ -660,7 +608,7 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 
 ---
 
-## 13. Quick interpretation checklist
+## 12. Quick interpretation checklist
 
 1. **Is there enough data?** Check confidence. Fewer than 7 HRV nights = provisional composites. Fewer than 5 values for a metric = baselines calibrating.
 2. **Start with readiness trend, not today.** Compare today, 7d avg and 30d avg. A single yellow day is usually noise; three days of decline is a trend.
@@ -673,7 +621,7 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 
 ---
 
-## 14. Formula index
+## 13. Formula index
 
 | Metric | Formula summary |
 |---|---|
@@ -706,7 +654,7 @@ The widget reads a snapshot from the shared app-group container; the timeline re
 
 ---
 
-## 15. Muscle Freshness screen
+## 14. Muscle Freshness screen
 
 Muscle freshness is an estimate from recent workouts (last 7 days), not a measured physiological value.
 
@@ -720,7 +668,7 @@ Muscle freshness is an estimate from recent workouts (last 7 days), not a measur
 
 ---
 
-## 16. Sleep Stress screen
+## 15. Sleep Stress screen
 
 Sleep Stress is an estimate of physiological stress during main sleep, not a clinical measurement.
 
@@ -733,3 +681,49 @@ Sleep Stress is an estimate of physiological stress during main sleep, not a cli
 | **Autonomic load** | Weighted z-score of HRV suppression (45%), RHR elevation (30%) and respiration elevation (25%) vs 30-day baseline. | Suppressed HRV / higher RHR or respiration raise the score. |
 | **Timeline & peak** | Line chart across main sleep with green/yellow/red bands, sleep-stage strip, peak marker and time/stage label. | Peak marks the most stressed moment; high-stress minutes sum time at ≥ 67. |
 | **Calibration** | Needs ≥ 10 overnight HR samples in main sleep; baseline label reaches 5/5 after 5 prior HR nights; 30-day average appears after 5 prior results. | Provisional until calibrated; alcohol, late meals, illness, heat and hard training commonly raise overnight stress. |
+
+---
+
+## 16. Capacity (Insights)
+
+0–100 composite over the trailing 30 days. Higher is better; 67+ strong / 34–66 solid / below 34 building. Calibrating until 3 drivers and 7 days of data exist.
+
+| Driver | Weight | Detail |
+|---|---|---|
+| Cardio capacity | 35% | VO₂max (or HR-ratio estimate) scored via Fitness Age equivalent vs age/sex norms: `50 + (chronological − fitness age) × 4`. |
+| Activity volume | 25% | 30-day active minutes (60%) vs ~30 min/day and steps (40%) vs ~8,000/day. |
+| HR-reserve work | 20% | 30-day average `hrrUsagePoints ÷ hrrCapacityPoints`, capped at 100. |
+| Recovery reserve | 20% | HRV age score plus overnight HR recovery drop (mean bpm ÷ 20 × 100), averaged when both exist. |
+
+Missing drivers are skipped and weights renormalize. Custom wellness composite, not a clinical exercise test.
+
+---
+
+## 17. Metabolic Momentum (Trends)
+
+0–100 trend proxy comparing the last 30 days with the previous 30 days; 50 = no net change, above 50 = improving.
+
+| Driver | Weight | Direction |
+|---|---|---|
+| Resting HR | 25% | Lower better: `50 − Δbpm × 4`. |
+| HRV | 20% | Higher better: `50 + relative change × 200`. |
+| VO₂max | 20% | Higher better: `50 + relative change × 400`. |
+| Activity | 20% | Steps + active minutes relative change, averaged: `50 + change × 200`. |
+| Sleep performance | 15% | Higher better: `50 + Δpoints × 2.5`. |
+
+Each driver needs ≥ 4 days (VO₂max ≥ 3) in both 30-day windows. Screen also shows a 60-day momentum trend. Tone does not read glucose/insulin/CGM — this is a lifestyle-trend proxy.
+
+---
+
+## 18. Longevity Index (Fitness Age screen)
+
+0–100 wellness composite at the top of the Fitness Age screen. Higher is better.
+
+| Driver | Weight | Detail |
+|---|---|---|
+| Fitness Age | 35% | `50 + (1 − pace) × 400`, where pace = Fitness Age ÷ chronological age. |
+| Capacity | 25% | Capacity score (0–100). |
+| Metabolic Momentum | 20% | Momentum score (0–100). |
+| Sleep consistency | 20% | 30-day average sleep performance and sleep regularity, averaged when both exist. |
+
+Calibrating until 3 drivers exist (and Fitness Age is calibrated). Custom wellness index, not a clinical biological-age or lifespan test.

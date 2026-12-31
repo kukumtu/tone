@@ -177,6 +177,28 @@ private enum GuideContent {
             ]
         ),
         GuideSection(
+            title: "Capacity, Momentum & Longevity",
+            summary: "Custom 0–100 composites built from Tone’s existing health signals.",
+            accent: Theme.green,
+            entries: [
+                GuideEntry(
+                    "Capacity (0–100)",
+                    "What it’s saying: “How much cardiovascular, activity and recovery reserve have I built over the last 30 days?” Weighted blend of cardio capacity (VO₂max/fitness age, 35%), activity volume (steps + active minutes, 25%), HR-reserve work (20%) and recovery reserve (HRV age + overnight HR recovery, 20%). Missing drivers are skipped and weights renormalize.",
+                    "Higher is better: 67+ strong / 34–66 solid / below 34 building. Needs at least 3 drivers and 7 days of data to be out of calibration. A custom wellness composite, not a clinical exercise test."
+                ),
+                GuideEntry(
+                    "Metabolic Momentum (0–100)",
+                    "What it’s saying: “Is my metabolic/lifestyle trajectory improving or slipping?” Compares the last 30 days with the previous 30 across resting HR (lower better), HRV, VO₂max, steps/active minutes and sleep performance. 50 = no net change.",
+                    "Above 50 = improving; below 50 = slipping. 67+ positive momentum / 34–66 steady / below 34 sliding. Tone does not read glucose, insulin or CGM data — this is a lifestyle-trend proxy, not a metabolic-health test."
+                ),
+                GuideEntry(
+                    "Longevity Index (0–100)",
+                    "What it’s saying: “How favourable does my overall wellness and aging profile look?” Weighted composite of Fitness Age pace (35%), Capacity (25%), Metabolic Momentum (20%) and recent sleep consistency (20%).",
+                    "Higher is better. Shown at the top of the Fitness Age screen so Fitness Age remains one transparent component. It is a custom wellness index, not a clinical biological-age, lifespan or medical test."
+                )
+            ]
+        ),
+        GuideSection(
             title: "Muscle Freshness",
             summary: "Per-muscle recovery estimate from recent workout names, duration and heart-rate load.",
             accent: Theme.green,

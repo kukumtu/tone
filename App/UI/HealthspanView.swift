@@ -27,9 +27,12 @@ struct HealthspanView: View {
     }
 
     var body: some View {
+        let longevity = model.longevityIndex(for: model.todayKey)
         ScrollView {
             VStack(spacing: 14) {
                 if let latest {
+                    longevityCard(longevity)
+                    longevityDriversCard(longevity)
                     heroCard(latest)
                     metricsCard(latest)
                     weeklyTrendCard(latest)
@@ -46,6 +49,76 @@ struct HealthspanView: View {
         .toneScreen()
         .navigationTitle("Fitness Age")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func longevityTitle(_ score: Int?) -> String {
+        guard let score else { return "Calibrating" }
+        if score >= 67 { return "Strong longevity profile" }
+        if score >= 34 { return "Solid longevity profile" }
+        return "Building longevity profile"
+    }
+
+    private func longevityCard(_ result: LongevityIndexResult) -> some View {
+        let color = result.score.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
+        return HeroCard(accent: color) {
+            VStack(spacing: 14) {
+                HStack {
+                    Text("LONGEVITY INDEX")
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.7)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    PillBadge(
+                        text: result.isCalibrating ? "Calibrating" : result.zone.label,
+                        color: result.isCalibrating ? Theme.orange : color
+                    )
+                }
+                HStack(spacing: 16) {
+                    ScoreRing(score: result.score, color: color, size: 140, caption: "LONGEVITY")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(longevityTitle(result.score))
+                            .font(Theme.display(25, .heavy))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                        Text("A wellness composite of Fitness Age, Capacity, Metabolic Momentum and recent sleep consistency.")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 6) {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 10, weight: .bold))
+                            Text("\(result.components.count) drivers · custom index")
+                                .font(Theme.label(9, .semibold))
+                        }
+                        .foregroundStyle(Theme.textTertiary)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func longevityDriversCard(_ result: LongevityIndexResult) -> some View {
+        SectionCard(
+            "Longevity Drivers",
+            subtitle: "Each driver is scored 0–100; weights renormalize when data is missing.",
+            accent: Theme.teal
+        ) {
+            VStack(spacing: 14) {
+                if result.components.isEmpty {
+                    EmptyDataHint(text: "Longevity Index needs Fitness Age, Capacity, Metabolic Momentum or sleep data. Keep syncing or load demo data.")
+                } else {
+                    ForEach(result.components) { component in
+                        ContributorRow(contributor: component)
+                    }
+                }
+                Text("Longevity Index is a custom wellness composite, not a clinical biological-age, lifespan or medical test. Fitness Age below is one of its components.")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func heroCard(_ result: HealthspanResult) -> some View {

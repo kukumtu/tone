@@ -36,7 +36,7 @@ struct InsightsHubView: View {
                                 icon: "hourglass",
                                 color: Theme.teal,
                                 title: "Fitness Age",
-                                subtitle: "Fitness Age and Pace of Aging from 9 health metrics, refreshed weekly.",
+                                subtitle: "Longevity Index, Fitness Age and Pace of Aging from 9 health metrics, refreshed weekly.",
                                 value: model.healthspanLatest?.healthspanAge.map { String(format: "%.1f yrs", $0) } ?? "–"
                             ) { HealthspanView() }
                             HubLink(
@@ -53,6 +53,13 @@ struct InsightsHubView: View {
                                 subtitle: "Resting HR drift, VO₂max trend, and heart-rate reserve usage.",
                                 value: model.selectedAnalysis?.vo2max.map { String(format: "%.1f", $0) } ?? "–"
                             ) { CardioFitnessView() }
+                            HubLink(
+                                icon: "bolt.heart.fill",
+                                color: Theme.green,
+                                title: "Capacity",
+                                subtitle: "Composite of VO₂max, activity volume, heart-rate-reserve work and recovery reserve.",
+                                value: model.capacity(for: model.selectedDayKey).score.map { "\($0)" } ?? "–"
+                            ) { CapacityView() }
                             HubLink(
                                 icon: "wineglass",
                                 color: Theme.orange,
@@ -124,12 +131,12 @@ struct TrendsHubView: View {
                                 value: model.selectedAnalysis?.acwr.map { String(format: "%.2f", $0) } ?? "–"
                             ) { TrainingRecoveryView() }
                             HubLink(
-                                icon: "chart.xyaxis.line",
+                                icon: "chart.line.uptrend.xyaxis",
                                 color: Theme.teal,
-                                title: "Readiness Radar",
-                                subtitle: "RHR, respiration, sleep, HRV and activity scored against your personal baseline.",
-                                value: "\(model.selectedAnalysis?.contributors.count ?? 0) axes"
-                            ) { KeyVisualizationsView() }
+                                title: "Metabolic Momentum",
+                                subtitle: "Last 30 days vs previous 30 across resting HR, HRV, VO₂max, activity and sleep.",
+                                value: model.metabolicMomentum(for: model.selectedDayKey).score.map { "\($0)" } ?? "–"
+                            ) { MetabolicMomentumView() }
                             HubLink(
                                 icon: "square.grid.3x3.fill",
                                 color: Theme.purple,

@@ -11,11 +11,12 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 5. **Cardio & Fitness** — resting HR 7/30-day drift, VO₂max trend × recovery context (with an HR-ratio fallback estimate when no run-based VO₂max exists), Workouts card (type, duration, avg HR), and heart-rate reserve usage with active minutes/calories (Insights).
 6. **Behavioral & Environmental** — with/without correlations for alcohol, late meals, caffeine, stress, sex, illness, screens, workouts, travel, room temperature and altitude (Insights).
 7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, 7/30-day readiness trend and daily training load (Trends).
-8. **Readiness Radar** — radar chart of RHR, respiration, sleep, HRV and activity vs personal baseline (Trends).
-9. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
-10. **Muscle Freshness** — front/back body map with per-muscle recovery estimated from the last 7 days of workouts, automatic name-based muscle mapping, estimated time to full recovery, contributing workouts and editable per-workout muscle focus.
+8. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
+9. **Muscle Freshness** — front/back body map with per-muscle recovery estimated from the last 7 days of workouts, automatic name-based muscle mapping, estimated time to full recovery, contributing workouts and editable per-workout muscle focus.
+10. **Capacity** — 0–100 composite of cardio capacity (VO₂max/fitness age), activity volume, HR-reserve work and recovery reserve over the last 30 days (Insights).
+11. **Metabolic Momentum** — 30-day vs previous-30-day trend score across resting HR, HRV, VO₂max, activity and sleep, with a 60-day momentum trend chart (Trends).
 
-Additional screens: **Fitness Age** (weekly Fitness Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including muscle freshness), widget, and bedtime Live Activity.
+Additional screens: **Fitness Age** (Longevity Index plus weekly Fitness Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including muscle freshness), widget, and bedtime Live Activity.
 
 ## Screenshots (mock data)
 
@@ -26,8 +27,8 @@ Additional screens: **Fitness Age** (weekly Fitness Age & Pace of Aging from 9 h
 | ![Home](docs/screenshots/01-home.png) | ![ANS Balance & Stress](docs/screenshots/02-ans-balance-stress.png) | ![Advanced Readiness](docs/screenshots/03-advanced-readiness.png) |
 | **Sleep Architecture** | **Cardio & Fitness** | **Behavioral & Environmental** |
 | ![Sleep Architecture](docs/screenshots/04-sleep-architecture.png) | ![Cardio & Fitness](docs/screenshots/05-cardio-fitness.png) | ![Behavioral & Environmental](docs/screenshots/06-behavioral-environmental.png) |
-| **Training & Recovery** | **Readiness Radar** | **Recovery Heatmap** |
-| ![Training & Recovery](docs/screenshots/07-training-recovery.png) | ![Readiness Radar](docs/screenshots/08-key-visualizations.png) | ![Recovery Heatmap](docs/screenshots/09-recovery-analytics.png) |
+| **Training & Recovery** | **Recovery Heatmap** |
+| ![Training & Recovery](docs/screenshots/07-training-recovery.png) | ![Recovery Heatmap](docs/screenshots/09-recovery-analytics.png) |
 
 Individual screens are 1179×2556 iPhone-ratio mockups; the overview collage is 1400×3160. All values are illustrative mock data.
 

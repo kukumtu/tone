@@ -151,6 +151,21 @@ enum DailySummaryBuilder {
         lines.append("- Steps: \(record?.steps.map { "\($0)" } ?? "–")")
         lines.append("")
 
+        lines.append("CAPACITY & METABOLIC MOMENTUM")
+        let capacity = model.capacity(for: dayKey)
+        if let score = capacity.score {
+            lines.append("- Capacity: \(score)/100 (\(capacity.zone.label))")
+        } else {
+            lines.append("- Capacity: calibrating / no data")
+        }
+        let momentum = model.metabolicMomentum(for: dayKey)
+        if let score = momentum.score {
+            lines.append("- Metabolic momentum: \(score)/100 (50 = stable, \(momentum.zone.label))")
+        } else {
+            lines.append("- Metabolic momentum: calibrating / no data")
+        }
+        lines.append("")
+
         lines.append("FITNESS AGE")
         if let healthspan {
             let ageText = healthspan.healthspanAge.map { String(format: "%.1f yrs", $0) } ?? "–"
@@ -170,6 +185,12 @@ enum DailySummaryBuilder {
             }
         } else {
             lines.append("- Fitness Age: no data")
+        }
+        let longevity = model.longevityIndex(for: dayKey)
+        if let score = longevity.score {
+            lines.append("- Longevity Index: \(score)/100 (\(longevity.zone.label))")
+        } else {
+            lines.append("- Longevity Index: calibrating")
         }
         lines.append("")
 
