@@ -50,16 +50,9 @@ struct InsightsHubView: View {
                                 icon: "heart.text.square.fill",
                                 color: Theme.red,
                                 title: "Cardio & Fitness",
-                                subtitle: "Resting HR drift, VO₂max trend, and heart-rate reserve usage.",
+                                subtitle: "Resting HR drift, VO₂max trend, heart-rate reserve usage and Capacity composite.",
                                 value: model.selectedAnalysis?.vo2max.map { String(format: "%.1f", $0) } ?? "–"
                             ) { CardioFitnessView() }
-                            HubLink(
-                                icon: "bolt.heart.fill",
-                                color: Theme.green,
-                                title: "Capacity",
-                                subtitle: "Composite of VO₂max, activity volume, heart-rate-reserve work and recovery reserve.",
-                                value: model.capacity(for: model.selectedDayKey).score.map { "\($0)" } ?? "–"
-                            ) { CapacityView() }
                             HubLink(
                                 icon: "wineglass",
                                 color: Theme.orange,

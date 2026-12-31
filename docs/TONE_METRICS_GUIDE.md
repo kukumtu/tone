@@ -684,7 +684,7 @@ Sleep Stress is an estimate of physiological stress during main sleep, not a cli
 
 ---
 
-## 16. Capacity (Insights)
+## 16. Capacity (Cardio & Fitness screen)
 
 0–100 composite over the trailing 30 days. Higher is better; 67+ strong / 34–66 solid / below 34 building. Calibrating until 3 drivers and 7 days of data exist.
 
@@ -717,7 +717,7 @@ Each driver needs ≥ 4 days (VO₂max ≥ 3) in both 30-day windows. Screen als
 
 ## 18. Longevity Index (Fitness Age screen)
 
-0–100 wellness composite at the top of the Fitness Age screen. Higher is better.
+0–100 wellness composite shown as the card at the bottom of the Fitness Age screen. Higher is better.
 
 | Driver | Weight | Detail |
 |---|---|---|

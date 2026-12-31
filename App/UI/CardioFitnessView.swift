@@ -11,6 +11,7 @@ struct CardioFitnessView: View {
         ScrollView {
             VStack(spacing: 14) {
                 SelectedDayBar()
+                capacityCard()
                 if let a = analysis {
                     rhrCard(a)
                     vo2Card(a)
@@ -29,6 +30,77 @@ struct CardioFitnessView: View {
         .toneScreen()
         .navigationTitle("Cardio & Fitness")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: Capacity
+
+    private func capacityCard() -> some View {
+        let capacity = model.capacity(for: key)
+        let color = capacity.score.map { Theme.zoneColor(score: $0) } ?? Theme.textSecondary
+        let title: String
+        switch capacity.zone {
+        case .green: title = "Strong capacity"
+        case .yellow: title = "Solid capacity"
+        case .red: title = "Building capacity"
+        }
+        return SectionCard(
+            "Capacity",
+            subtitle: "Composite of cardio capacity, activity volume, heart-rate-reserve work and recovery reserve over the last 30 days.",
+            accent: color
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let score = capacity.score {
+                    HStack(spacing: 16) {
+                        RingGauge(progress: Double(score) / 100, color: color, lineWidth: 10) {
+                            VStack(spacing: -2) {
+                                Text("\(score)")
+                                    .font(Theme.display(28, .black))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("CAPACITY")
+                                    .font(Theme.label(7, .heavy))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(width: 98, height: 98)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Text(title)
+                                    .font(Theme.display(23, .heavy))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.7)
+                                if capacity.isCalibrating {
+                                    PillBadge(text: "Calibrating", color: Theme.orange)
+                                }
+                            }
+                            Text("How much cardiovascular, activity and recovery reserve you have built recently. Missing drivers are skipped and weights renormalize.")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("\(capacity.validDays30) days with data · \(capacity.components.count) drivers")
+                                .font(Theme.label(9, .semibold))
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    VStack(spacing: 14) {
+                        ForEach(capacity.components) { component in
+                            ContributorRow(contributor: component)
+                        }
+                    }
+
+                    Text("Capacity is a custom wellness composite, not a clinical exercise test. Calibrating until at least 3 drivers and 7 days of data are available.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    EmptyDataHint(text: "Capacity needs a mix of VO₂max or resting HR, activity and recovery data. Sync more days or load demo data.")
+                }
+            }
+        }
     }
 
     // MARK: Resting HR trend

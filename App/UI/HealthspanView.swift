@@ -31,11 +31,10 @@ struct HealthspanView: View {
         ScrollView {
             VStack(spacing: 14) {
                 if let latest {
-                    longevityCard(longevity)
-                    longevityDriversCard(longevity)
                     heroCard(latest)
                     metricsCard(latest)
                     weeklyTrendCard(latest)
+                    longevityCard(longevity)
                 } else {
                     SectionCard("Fitness Age", accent: Theme.teal) {
                         EmptyDataHint(text: "Fitness Age needs a little more health data — sync Google Health or load demo data first.")
@@ -95,28 +94,6 @@ struct HealthspanView: View {
                     }
                     Spacer(minLength: 0)
                 }
-            }
-        }
-    }
-
-    private func longevityDriversCard(_ result: LongevityIndexResult) -> some View {
-        SectionCard(
-            "Longevity Drivers",
-            subtitle: "Each driver is scored 0–100; weights renormalize when data is missing.",
-            accent: Theme.teal
-        ) {
-            VStack(spacing: 14) {
-                if result.components.isEmpty {
-                    EmptyDataHint(text: "Longevity Index needs Fitness Age, Capacity, Metabolic Momentum or sleep data. Keep syncing or load demo data.")
-                } else {
-                    ForEach(result.components) { component in
-                        ContributorRow(contributor: component)
-                    }
-                }
-                Text("Longevity Index is a custom wellness composite, not a clinical biological-age, lifespan or medical test. Fitness Age below is one of its components.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

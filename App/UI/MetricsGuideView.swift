@@ -194,7 +194,7 @@ private enum GuideContent {
                 GuideEntry(
                     "Longevity Index (0–100)",
                     "What it’s saying: “How favourable does my overall wellness and aging profile look?” Weighted composite of Fitness Age pace (35%), Capacity (25%), Metabolic Momentum (20%) and recent sleep consistency (20%).",
-                    "Higher is better. Shown at the top of the Fitness Age screen so Fitness Age remains one transparent component. It is a custom wellness index, not a clinical biological-age, lifespan or medical test."
+                    "Higher is better. Shown as the card at the bottom of the Fitness Age screen so Fitness Age remains one transparent component. It is a custom wellness index, not a clinical biological-age, lifespan or medical test."
                 )
             ]
         ),

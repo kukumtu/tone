@@ -8,15 +8,14 @@ Tone is a private iOS app (iOS 17+) that reads Google Health / Fitbit data throu
 2. **ANS Balance & Stress** — HRV/RHR ratio, RSA proxy (with calibrating state until 5 nights), Stress Level Prediction (4 bands, optional personal 90-day quartiles with calibrating state), Overnight HR Recovery vs 30-day averages, multi-signal strain index (50 = baseline), Illness Early Warning, Sleep Efficiency vs RHR Coupling and Strain Alerts (Insights).
 3. **Advanced Readiness** — Parasympathetic Recovery Score ("Rest and Digest") and Sympathetic Load Index ("Fight or Flight") (Insights).
 4. **Sleep Architecture** — sleep performance hero, Naps card, Sleep Planner with habitual or one-night custom wake time, bedtime notification/Live Activity countdown, Time to Fall Asleep and Time to Sound Sleep cards (vs 30-day average, Fast/Normal/Late; main sleep only), Sleep Regularity Index, Sleep vs Physiological Recovery gap, Sleep Stress (overnight stress curve from sleep HR, restlessness, SpO₂ and HRV/respiration), hypopnea screening, sleep-stage HR, Hypnogram (Restless row counts toward awake time), and Stage Distribution (Insights).
-5. **Cardio & Fitness** — resting HR 7/30-day drift, VO₂max trend × recovery context (with an HR-ratio fallback estimate when no run-based VO₂max exists), Workouts card (type, duration, avg HR), and heart-rate reserve usage with active minutes/calories (Insights).
+5. **Cardio & Fitness** — Capacity composite (VO₂max/fitness age, activity volume, HR-reserve work, recovery reserve), resting HR 7/30-day drift, VO₂max trend × recovery context (with an HR-ratio fallback estimate when no run-based VO₂max exists), Workouts card (type, duration, avg HR), and heart-rate reserve usage with active minutes/calories (Insights).
 6. **Behavioral & Environmental** — with/without correlations for alcohol, late meals, caffeine, stress, sex, illness, screens, workouts, travel, room temperature and altitude (Insights).
 7. **Training & Recovery** — Daily Strain + target range, ACWR from active minutes/steps/calories, recovery debt, 7/30-day readiness trend and daily training load (Trends).
 8. **Recovery Heatmap** — 12-week abnormal-day heatmap of warning flags (Trends).
 9. **Muscle Freshness** — front/back body map with per-muscle recovery estimated from the last 7 days of workouts, automatic name-based muscle mapping, estimated time to full recovery, contributing workouts and editable per-workout muscle focus.
-10. **Capacity** — 0–100 composite of cardio capacity (VO₂max/fitness age), activity volume, HR-reserve work and recovery reserve over the last 30 days (Insights).
-11. **Metabolic Momentum** — 30-day vs previous-30-day trend score across resting HR, HRV, VO₂max, activity and sleep, with a 60-day momentum trend chart (Trends).
+10. **Metabolic Momentum** — 30-day vs previous-30-day trend score across resting HR, HRV, VO₂max, activity and sleep, with a 60-day momentum trend chart (Trends).
 
-Additional screens: **Fitness Age** (Longevity Index plus weekly Fitness Age & Pace of Aging from 9 health metrics), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including muscle freshness), widget, and bedtime Live Activity.
+Additional screens: **Fitness Age** (weekly Fitness Age & Pace of Aging from 9 health metrics, with the Longevity Index card at the bottom), **Settings → Help & Export → Daily Summary** (copyable plain-text day snapshot for DeepSeek/chat, including muscle freshness), widget, and bedtime Live Activity.
 
 ## Screenshots (mock data)
 
