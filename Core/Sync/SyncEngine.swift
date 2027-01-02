@@ -127,9 +127,12 @@ public final class SyncEngine: @unchecked Sendable {
             }
             for (key, list) in byDay {
                 var sorted = list.sorted { $0.start < $1.start }
-                if !sorted.contains(where: { $0.isMainSleep }),
-                   let longest = sorted.indices.max(by: { sorted[$0].minutesAsleep < sorted[$1].minutesAsleep }) {
-                    sorted[longest].isMainSleep = true
+                if !sorted.contains(where: { $0.isMainSleep }) {
+                    let nonNapIndices = sorted.indices.filter { sorted[$0].isNap != true }
+                    let candidates = nonNapIndices.isEmpty ? Array(sorted.indices) : nonNapIndices
+                    if let longest = candidates.max(by: { sorted[$0].minutesAsleep < sorted[$1].minutesAsleep }) {
+                        sorted[longest].isMainSleep = true
+                    }
                 }
                 update(key) { $0.sleepSessions = sorted }
             }

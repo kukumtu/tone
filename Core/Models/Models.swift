@@ -57,6 +57,8 @@ public struct SleepSession: Codable, Hashable, Sendable {
     public var minutesToFallAsleep: Double?
     public var stages: [StageSpan]
     public var isMainSleep: Bool
+    /// Google Health metadata `nap` flag, when reported by the API.
+    public var isNap: Bool?
 
     public init(
         id: String,
@@ -66,7 +68,8 @@ public struct SleepSession: Codable, Hashable, Sendable {
         minutesAwake: Double,
         minutesToFallAsleep: Double? = nil,
         stages: [StageSpan] = [],
-        isMainSleep: Bool = true
+        isMainSleep: Bool = true,
+        isNap: Bool? = nil
     ) {
         self.id = id
         self.start = start
@@ -76,6 +79,7 @@ public struct SleepSession: Codable, Hashable, Sendable {
         self.minutesToFallAsleep = minutesToFallAsleep
         self.stages = stages
         self.isMainSleep = isMainSleep
+        self.isNap = isNap
     }
 
     public var minutesInBed: Double {

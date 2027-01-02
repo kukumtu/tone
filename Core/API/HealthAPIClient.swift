@@ -94,7 +94,8 @@ public final class HealthAPIClient: @unchecked Sendable {
         filterField: String,
         start: Date,
         end: Date,
-        timeFormat: TimeFilterFormat = .physical
+        timeFormat: TimeFilterFormat = .physical,
+        preferList: Bool = false
     ) async throws -> [[String: Any]] {
         let fieldPath = "\(JSONExtract.snakeCase(payloadKey)).\(filterField)"
         let startValue: String
@@ -114,7 +115,11 @@ public final class HealthAPIClient: @unchecked Sendable {
         let fromFilter = "\(fieldPath) >= \"\(startValue)\""
 
         let variants: [ReadVariant]
-        if let known = knownVariant(for: type) {
+        if preferList {
+            // Plain list endpoints return all raw sleep sessions, including
+            // naps; reconcile can hide them in some responses.
+            variants = [.listRange, .listFrom, .reconcileRange]
+        } else if let known = knownVariant(for: type) {
             variants = [known]
         } else {
             variants = ReadVariant.allCases
@@ -271,7 +276,8 @@ public final class HealthAPIClient: @unchecked Sendable {
             payloadKey: "sleep",
             filterField: "interval.end_time",
             start: start,
-            end: end
+            end: end,
+            preferList: true
         )
         return points.compactMap { Self.parseSleep($0) }
     }
@@ -332,7 +338,9 @@ public final class HealthAPIClient: @unchecked Sendable {
 
         let id = (point["name"] as? String) ?? "sleep-\(Int(start.timeIntervalSince1970))"
         let metadata = (payload["metadata"] as? [String: Any]) ?? [:]
-        let isMain = (metadata["mainSleep"] as? Bool) ?? (payload["isMainSleep"] as? Bool) ?? false
+        let isNap = (metadata["nap"] as? Bool) ?? (payload["nap"] as? Bool) ?? false
+        let flaggedMain = (metadata["mainSleep"] as? Bool) ?? (payload["isMainSleep"] as? Bool) ?? false
+        let isMain = isNap ? false : flaggedMain
         // Treat 0 as missing: Google sometimes returns 0 for stage-based sleep
         // where latency isn't populated, which would otherwise poison averages.
         let rawLatency = JSONExtract.firstDouble(in: summary, keys: ["minutesToFallAsleep"])
@@ -346,7 +354,8 @@ public final class HealthAPIClient: @unchecked Sendable {
             minutesAwake: minutesAwake ?? 0,
             minutesToFallAsleep: minutesToFallAsleep,
             stages: stages,
-            isMainSleep: isMain
+            isMainSleep: isMain,
+            isNap: isNap
         )
     }
 
